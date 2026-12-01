@@ -93,6 +93,9 @@ def main(argv=None):
     inputs = process.add_mutually_exclusive_group()
     inputs.add_argument('--resume', metavar='JOB')
     inputs.add_argument('--prediction-masks', metavar='DIR', help='Project a folder of native-size binary PNGs, one per camera')
+    reproduce = commands.add_parser('reproduce', help='Rebuild a published UBID-ER-3D bridge from its four input folders')
+    reproduce.add_argument('--bridge', required=True, help='Extracted BR-01 through BR-05 folder')
+    reproduce.add_argument('--output', required=True, help='New working directory outside the bridge')
     export = commands.add_parser('export', help='Export A/B/C from a completed projection run')
     export.add_argument('--project', required=True)
     export.add_argument('--job', required=True)
@@ -127,6 +130,10 @@ def main(argv=None):
             if args.project:command += ['--project', str(Path(args.project).resolve())]
             if args.no_browser:command += ['--no-browser']
             return subprocess.call(command)
+        if args.command == 'reproduce':
+            from .reproduce import rebuild
+            print(rebuild(args.bridge, args.output))
+            return 0
         if args.command == 'doctor':
             return doctor(not args.no_gpu)
         if args.command == 'benchmark-export':

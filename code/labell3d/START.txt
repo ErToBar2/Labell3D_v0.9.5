@@ -1,3 +1,0 @@
-Labell3d 0.9.5
-
-See the repository README.md for installation, annotation processing, model prediction and headless operation. The optional inference stack is in prediction. Its parameters and reference validation are supplied there. The chronological prediction handoff is in local/stages/s00_prediction.py and s02_prediction_projection.py.

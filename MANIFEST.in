@@ -1,4 +1,0 @@
-recursive-include code/labell3d *.js *.html *.css *.svg *.txt *.json *.toml *.yaml *.cmd *.ps1 *.xlsx
-recursive-include code/final_datasets *.txt *.md
-recursive-exclude * __pycache__ *.pyc
-prune code/labell3d/tests

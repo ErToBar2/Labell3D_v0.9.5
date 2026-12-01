@@ -426,7 +426,7 @@ def verify_release(output,config,progress,workers=CLEAN_EXPORT_DEFAULT_WORKERS):
 
 def run(config,args):
     output=Path(config['output']);output.mkdir(parents=True,exist_ok=True)
-    if 'C' in config['enabled_variants'] and config.get('ignore_annotation_policy')!=IGNORE_POLICY:raise RuntimeError('Run python -m final_datasets.c_instance_migration to upgrade C and release metadata')
+    if 'C' in config['enabled_variants'] and config.get('ignore_annotation_policy')!=IGNORE_POLICY:raise RuntimeError('The C export uses a different ignore-mask policy. Regenerate it in a new output directory.')
     if APP!=(ROOT/config['pipeline_runtime']).resolve():raise RuntimeError('Wrong frozen dependency runtime')
     if pipeline_implementation()!=config['pipeline_implementation']:raise RuntimeError('Frozen dependency changed')
     for name,expected in config['export_implementation'].items():

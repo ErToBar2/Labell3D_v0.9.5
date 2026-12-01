@@ -70,12 +70,6 @@ def process(project,options=None,workspace=None):
     return Job(state,value['job'])
 
 
-def predict(config=None, progress=None):
-    """Run the native semantic predictor in its configured inference environment."""
-    from .prediction import run_prediction
-    return run_prediction(config, progress=progress)
-
-
 def export_dataset(project,processing_job,options=None):
     """Start the clean A/B/C exporter with the viewer dialog's defaults."""
     state=_state(project)

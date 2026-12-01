@@ -12,7 +12,7 @@ In a local working project, choose **Process → Source labels → External pred
 labell3d process --project BR-05-working --prediction-masks my-masks
 ```
 
-Labell3D checks image dimensions, records the source-photo and mask checksums, and projects the supplied pixels onto the calibrated mesh. With binary masks, the default consensus requires support from two camera views. Previously completed prediction-result folders that include region confidence can also be loaded through the existing `predictionResults` processing option.
+Labell3D checks image dimensions, records the source-photo and mask checksums, and projects the supplied pixels onto the calibrated mesh. With binary masks, the default consensus requires support from two camera views. Completed prediction-result folders with region confidence can also be loaded through the `predictionResults` processing option.
 
 ## Export a prediction
 
@@ -25,7 +25,7 @@ labell3d benchmark-export --project BR-05-working --job JOB_ID --output submissi
 labell3d benchmark-score --submission submission.zip --reference reference.zip
 ```
 
-For a relocated review, use `benchmark-export --review prediction_review.json --cells prediction_surface_proposal_cells.npz --output submission.zip`. The exporter checks the mesh, grid and saved cell checksum. Photographs, camera paths, checkpoints and ground truth stay outside the submission. Use the existing [publication snapshot](../PUBLICATION_PROJECT.txt) when you need the linked camera, 2D annotation and review state.
+For a relocated review, use `benchmark-export --review prediction_review.json --cells prediction_surface_proposal_cells.npz --output submission.zip`. The exporter checks the mesh, grid and saved cell checksum. Photographs, camera paths, checkpoints and ground truth stay outside the submission. The downloaded bridge snapshot also contains its linked cameras, 2D annotations and review state.
 
 ## Submit results from another method
 
@@ -50,4 +50,4 @@ The benchmark organizer supplies the frozen `reference.zip`. An organizer with t
 labell3d benchmark-reference --mesh-cache BR-05-mesh-cache --reference-groups reviewed-groups --output reference.zip
 ```
 
-The scorer checks the reference polygons, mesh grid and face areas. It reports area-weighted precision, recall, IoU and Dice, coverage for each ground-truth instance, and one-to-one instance matches at IoU 0.01, 0.25, 0.50 and 0.90. The protocol identifier is `ubid-er-3d.br05.paper.v1`. Benchmark export and scoring were added to this publication copy after the paper run.
+The scorer checks the reference polygons, mesh grid and face areas. It reports area-weighted precision, recall, IoU and Dice, coverage for each ground-truth instance, and one-to-one instance matches at IoU 0.01, 0.25, 0.50 and 0.90. The protocol identifier is `ubid-er-3d.br05.paper.v1`.

@@ -1,3 +1,0 @@
-# Install into the projection pipeline's Python environment for standalone XLSX
-# output when the optional Artifact Tool Node runtime is not installed.
-openpyxl

@@ -37,7 +37,7 @@ def main():
     if not output.is_absolute():output=source.parent/output
     config=default_config(supplied.get('jobs',{}),output)
     config.update(supplied)
-    if config.get('export_mode')!='clean-abc':parser.error('The public CLI uses clean-abc; historical exporters remain importable audit modules')
+    if config.get('export_mode')!='clean-abc':parser.error('This command requires export_mode="clean-abc".')
     config['output']=str(output.resolve())
     config['projection_manifest']=str((args.projection_manifest or source).resolve())
     runtime=config.get('pipeline_runtime')

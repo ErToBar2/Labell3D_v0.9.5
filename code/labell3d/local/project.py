@@ -96,9 +96,11 @@ def resolve_images(csv_path,image_root=None,rules=()):
 class Project:
  def __new__(cls,folder):
   path=Path(folder).expanduser().resolve()
-  if path.is_dir() and not (path/'project.labell3d.json').exists() and (path/'project-status.labell3d.json').is_file():
-   from publication_project import PublicationProject
-   return PublicationProject(path/'project-status.labell3d.json')
+  if path.is_dir() and not (path/'project.labell3d.json').exists():
+   for snapshot in (path/'project-status.labell3d.json', path/'5_projection'/'project-status.labell3d.json'):
+    if snapshot.is_file():
+     from publication_project import PublicationProject
+     return PublicationProject(snapshot)
   if path.is_file() and path.name!='project.labell3d.json':
    from publication_project import PublicationProject
    return PublicationProject(path)
