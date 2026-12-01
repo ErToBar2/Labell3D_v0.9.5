@@ -1,0 +1,53 @@
+schema_version: annotation_reprojection_pipeline_config_v1
+project_id: 2026-07_Pont_DeArches
+class_ids: [0]
+label_enlargement_factor: 1.0
+uncalibrated_source_policy: error
+source_surface:
+  maximum_roundtrip_error_px: 0.25
+  maximum_distortion_subdivision_depth: 8
+  shared_edge_parameter_precision: 12
+  component_depth_absolute_m: 0.08
+  component_depth_relative: 0.015
+  component_normal_degrees: 55.0
+  minimum_component_pixels: 4
+  minimum_core_pixels: 2
+  minimum_appearance_support: 0.20
+candidate_capture:
+  low_resolution_divisor: 16
+  minimum_coverage_pixels: 4
+  minimum_extent_px: 2.0
+  minimum_visible_fraction: 0.01
+  maximum_suggestions_per_region: 3
+rendering:
+  near_plane_m: 0.05
+  far_plane_m: 500.0
+  multisample_count: 4
+  depth_tolerance_m: 0.02
+  shared_edge_depth_tolerance_m: 0.001
+  gpu_backend: moderngl
+  allow_cpu_test_backend: true
+appearance_capture:
+  learned_borderline_enabled: true
+  learned_gradient_retention_minimum: 0.20
+  learned_gradient_retention_maximum: 0.65
+  learned_minimum_matches: 12
+checkpoints:
+  run_name: annotation_reprojection_v1
+  refuse_completed_overwrite: true
+fast_engine:
+  schema_version: annotation_reprojection_engine_config_v1
+  run_name: annotation_reprojection_v1
+  meshlet_size: 1024
+  source_roi_padding_px: 16
+  source_boundary_supersample: 4
+  target_tile_sizes: [256, 512, 1024]
+  target_tile_padding_px: 32
+  distortion_culling_safety: 4.0
+  maximum_source_samples: 2048
+  cv_worker_count: 8
+  legacy_uncertainty_fallback: true
+  performance_targets_seconds:
+    source_stage: 600
+    target_stage: 1800
+    end_to_end_cached: 2700

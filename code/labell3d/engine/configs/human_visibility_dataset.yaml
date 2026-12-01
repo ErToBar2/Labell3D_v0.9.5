@@ -1,0 +1,20 @@
+schema_version: annotation_reprojection_human_visibility_config_v1
+dataset_id: A2-Human-VisibilityFiltered
+source_classes: [0, 1]
+quality_calibration_class: 0
+label_enlargement_factor: 1.0
+spatial_restrictions: off
+quality_config: configs/semantic_experiment_p3.yaml
+bridges:
+  - bridge_id: BR-01
+    site_folder: Br-01-LM
+  - bridge_id: BR-02
+    site_folder: Br-02-DA
+  - bridge_id: BR-03
+    site_folder: Br-03-DO
+semantic_values:
+  background: 0
+  foreground: 1
+  ignore: 255
+execution:
+  workers: 10

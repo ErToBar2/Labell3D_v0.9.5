@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.env
+.env.*
+*.paths.local.yaml
+paths.local.yaml
+local-service.json
+launcher-runtime.json
+mesh-cache/

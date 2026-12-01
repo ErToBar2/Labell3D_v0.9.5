@@ -1,0 +1,62 @@
+schema_version: annotation_reprojection_validation_dataset_config_v1
+dataset_id: br04_visibility_filtered_best4_v1
+class_id: 0
+label_enlargement_factor: 1.0
+
+bridge:
+  bridge_id: BR-04
+  site_folder: Br-04-PO
+  paths_config: configs/bridges/Br-04-PO.validation.paths.local.yaml
+  pipeline_config: configs/bridges/Br-04-PO.pipeline.yaml
+  spatial_run: annotation_reprojection_spatial_v1
+  expected_source_polygons: 129
+
+output_folder: 5_ValidationDataset
+
+selection:
+  # The source view and accepted projections compete on equal terms. Four is
+  # the best observation plus at most three further observations per region.
+  maximum_observations_per_region: 4
+  source_competes_with_projections: true
+  view_diversity: none
+  include_ignored_source_fallback: true
+
+visibility:
+  failed_physical_pixels: ignore_255
+  spatial_restrictions: safe_automatic
+  require_complete_camera: true
+
+tiling:
+  width: 1216
+  height: 1120
+  x_origins: [0, 1016, 2032, 3048, 4064]
+  y_origins: [0, 945, 1891, 2836]
+  stride_px: 8
+  minimum_fragment_pixels: 500
+  minimum_occupied_p3_cells: 8
+  minimum_transverse_width_px: 12.0
+  positive_tiles: all
+  negative_tiles: equal_sha256_sample
+  negative_hash_namespace: annotation_reprojection_br04_best4_validation_v1
+
+vectorization:
+  minimum_p3_iou: 0.995
+  minimum_native_iou: 0.95
+  maximum_boundary_p95_px: 8.0
+  maximum_vertices: 64
+  minimum_union_fidelity: 0.95
+
+source_score:
+  source:
+    minimum_transverse_width_px: 16.0
+    minimum_occupied_feature_cells: 8
+    minimum_salient_feature_cells: 3
+
+execution:
+  workers: 2
+  maximum_in_flight: 2
+
+semantic_values:
+  background: 0
+  foreground: 1
+  ignore: 255

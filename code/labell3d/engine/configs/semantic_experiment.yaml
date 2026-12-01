@@ -1,0 +1,119 @@
+schema_version: annotation_reprojection_semantic_experiment_config_v1
+experiment_id: multibridge_2d3d2d_semantic_v1
+protocol_status: legacy_five_bridge_materialization_only
+paper_protocol_config: configs/wacv2027_paper_protocol.yaml
+
+class_id: 0
+label_enlargement_factor: 1.0
+inventory_expectations:
+  training_class0_polygons: 1646
+  reusable_calibrated_projections: 1642
+  explicit_uncalibrated_polygons: 4
+parent_run: annotation_reprojection_robust_v1
+derived_runs:
+  learnability: annotation_reprojection_learnability_v1
+  effective_quality: annotation_reprojection_quality_v1
+  spatial_quality: annotation_reprojection_spatial_v1
+
+bridges:
+  - bridge_id: BR-01
+    site_folder: Br-01-LM
+    project_key: lameuse
+    split: train
+    paths_config: configs/bridges/Br-01-LM.paths.local.yaml
+    pipeline_config: configs/bridges/Br-01-LM.pipeline.yaml
+  - bridge_id: BR-02
+    site_folder: Br-02-DA
+    project_key: dearches
+    split: train
+    paths_config: configs/bridges/Br-02-DA.paths.local.yaml
+    pipeline_config: configs/bridges/Br-02-DA.pipeline.yaml
+  - bridge_id: BR-03
+    site_folder: Br-03-DO
+    project_key: deougree
+    split: train
+    paths_config: configs/bridges/Br-03-DO.paths.local.yaml
+    pipeline_config: configs/bridges/Br-03-DO.pipeline.yaml
+  - bridge_id: BR-04
+    site_folder: Br-04-PO
+    project_key: pont_ougree_human
+    split: valid
+    paper_role: validation
+  - bridge_id: BR-05
+    site_folder: Br-05-PK
+    project_key: kennedy_human
+    # This remains the legacy loader's held-out slot until BR-06 is ingested.
+    # It is an audit bridge in the paper and must never be reported as test.
+    split: test
+    paper_role: audit
+
+variants:
+  A2: A2-Human-VisibilityFiltered
+  B: B-Projection-Evaluation
+  C: C-Projection-Best1
+  D: D-Projection-Best2
+  E: E-Projection-Best5
+  F: F-Projection-All
+  G: G-Projection-Best1-Ignore255
+  H: P4-reviewed
+  I: P4-auto
+
+regime_ids:
+  A1: H-all
+  A2: H-filtered
+  P0: P0-source
+  C: P1-auto
+  I: P4-auto
+  H: P4-reviewed
+
+selection:
+  C: 1
+  D: 2
+  E: 5
+  F: all
+  I: 4
+  accepted_status: accepted
+  complete_image_required: true
+  prefer_flight_diversity: true
+
+reviewed_export:
+  source_variant: I
+  nomination_key: I
+  require_terminal_review: true
+  backfill: false
+
+semantic_values:
+  background: 0
+  foreground: 1
+  ignore: 255
+
+image:
+  width: 5280
+  height: 3956
+
+tiling:
+  width: 1216
+  height: 1120
+  x_origins: [0, 1016, 2032, 3048, 4064]
+  y_origins: [0, 945, 1891, 2836]
+  model_imgsz: 1216
+  rectangular_batching: true
+  keep_training_tiles_with_foreground_only: true
+  minimum_component_pixels: 500
+  minimum_transverse_width_px: 12.0
+  minimum_occupied_p3_cells: 8
+  minimum_salient_p3_cells: 3
+
+validation:
+  strategy: all_positive_plus_equal_hash_sampled_negative
+  negative_hash_namespace: annotation_reprojection_br04_po_validation_v1
+
+test:
+  strategy: exhaustive_fixed_grid
+
+projection_evaluation:
+  boundary_tolerances_px: [1, 2, 4, 8]
+  component_iou_thresholds: [0.25, 0.50, 0.75]
+
+quality_config: configs/semantic_experiment_p3.yaml
+policy_config: configs/review_policy.yaml

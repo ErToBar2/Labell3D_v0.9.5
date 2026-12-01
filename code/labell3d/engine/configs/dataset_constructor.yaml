@@ -1,0 +1,125 @@
+schema_version: annotation_reprojection_dataset_constructor_config_v1
+class_id: 0
+human_label_classes: [0]
+label_enlargement_factor: 1.0
+
+inventory_expectations:
+  class0_polygons: 1646
+
+bridges:
+  - bridge_id: BR-01
+    site_folder: Br-01-LM
+    paths_config: configs/bridges/Br-01-LM.paths.local.yaml
+    pipeline_config: configs/bridges/Br-01-LM.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+  - bridge_id: BR-02
+    site_folder: Br-02-DA
+    paths_config: configs/bridges/Br-02-DA.paths.local.yaml
+    pipeline_config: configs/bridges/Br-02-DA.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+  - bridge_id: BR-03
+    site_folder: Br-03-DO
+    paths_config: configs/bridges/Br-03-DO.paths.local.yaml
+    pipeline_config: configs/bridges/Br-03-DO.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+
+variants:
+  B1-H+3P-NF:
+    output_folder: B1-unfiltered
+    source_selection: required
+    source_quality: always_foreground
+    target_nominations: 3
+    selection_group: b1_geometric_targets
+    # Independent control 1: false means rank every cached target observation
+    # that passed occlusion plus the 4-pixel/1%-surface capture floors.
+    quality_screening: false
+    # Independent control 2: all other geometrically possible footprints in a
+    # selected image are unknown, never implicit negative background.
+    failed_quality_pixels: ignore_255
+    projection_composition: physical
+    failed_pixels: ignore_255
+    spatial_restrictions: physical
+    tile_fragment_policy: ignore_255
+  B2-H+3P:
+    output_folder: B2-filtered
+    source_selection: required
+    source_quality: always_foreground
+    target_nominations: 3
+    selection_group: b2_hq_targets
+    quality_screening: true
+    failed_quality_pixels: ignore_255
+    projection_composition: visibility_filtered
+    failed_pixels: ignore_255
+    spatial_restrictions: physical
+    tile_fragment_policy: ignore_255
+  B2-H+3P-Ex1:
+    output_folder: B2-filtered-Ex1
+    source_selection: required
+    source_quality: always_foreground
+    target_nominations: 3
+    selection_group: b2_hq_targets
+    quality_screening: true
+    # Ablation: promote precisely the physical footprints that B2 writes as
+    # unknown to ER foreground. Ordinary pixels remain background zero.
+    failed_quality_pixels: foreground
+    projection_composition: visibility_filtered
+    failed_pixels: foreground
+    spatial_restrictions: physical
+    tile_fragment_policy: ignore_255
+  B3-4P:
+    output_folder: B3-4P
+    source_selection: competitive
+    source_quality: visibility_filtered
+    target_nominations: 4
+    selection_group: b3_best_observations
+    quality_screening: true
+    failed_quality_pixels: ignore_255
+    projection_composition: visibility_filtered
+    failed_pixels: ignore_255
+    spatial_restrictions: physical
+    tile_fragment_policy: ignore_255
+
+# This score is used only to compare an already cached HQ source observation
+# with already cached HQ projections. It does not rerun source analytics.
+source_score:
+  source:
+    minimum_transverse_width_px: 16.0
+    minimum_occupied_feature_cells: 8
+    minimum_salient_feature_cells: 3
+
+selection:
+  # "flight" is available for future diversity experiments. These initial
+  # datasets use strict best-score ordering with stable camera-ID ties.
+  view_diversity: none
+
+tiling:
+  width: 1216
+  height: 1120
+  safe_margin_px: 64
+  seam_search_radius_px: 160
+  seam_band_px: 16
+  minimum_fragment_pixels: 500
+  minimum_occupied_p3_cells: 8
+  minimum_transverse_width_px: 12.0
+  stride_px: 8
+  positives_only: true
+
+vectorization:
+  minimum_p3_iou: 0.995
+  minimum_native_iou: 0.95
+  maximum_boundary_p95_px: 8.0
+  maximum_vertices: 64
+  minimum_union_fidelity: 0.95
+
+execution:
+  workers: 3
+  maximum_in_flight: 6
+
+output:
+  copy_full_frame_images: false
+  create_visuals: true
+  train_only: true
+  semantic_values:
+    background: 0
+    foreground: 1
+    ignore: 255

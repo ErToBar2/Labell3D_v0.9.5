@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
+  <title>__PROJECT__ · Linked 3D/2D damage review</title>
+  <link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <img class="ku-leuven-logo" src="assets/ku-leuven.svg" alt="KU Leuven">
+      <div>
+        <div class="eyebrow">Labell3d 0.9.5 · Saved prediction run</div>
+        <h1>__PROJECT__ · Linked 3D/2D damage review</h1>
+        
+      </div>
+    </div>
+    <div class="topbar-meta" aria-label="Dataset summary and paper metrics">
+      <div class="dataset-summary" aria-label="Dataset summary">
+        <span title="Merged review layer"><strong id="reference-gt-count">—</strong> reference groups</span>
+        <span title="Current full-frame segmentation regions"><strong id="two-d-prediction-count">—</strong> 2D regions</span>
+        <span><strong id="candidate-count">—</strong> 3D components</span>
+      </div>
+      <div class="paper-metrics" aria-label="Current surface analysis">
+        <span class="paper-metrics-label">Surface analysis</span>
+        <span class="paper-metric-row"><strong>Segmentation</strong><span id="paper-2d-metrics">Loading…</span></span>
+        <span class="paper-metric-row"><strong>Coverage</strong><span id="paper-3d-metrics">Loading…</span></span>
+      </div>
+    </div>
+  </header>
+
+<aside id="v3-filter-dock" class="v3-filter-dock" aria-label="Exploratory prediction filters">
+      <div class="v3-dock-body"><h2>Exploratory filters</h2><p class="v3-help">Grey lines and info markers show the settings used for the baseline run. Projection and filter visuals are precomputed.</p>
+      <div id="v3-live-metrics" aria-live="polite"></div><div class="v3-presets"><button id="v3-reset">Used settings</button><button id="v3-protected-preset">High score</button><button id="v3-strict-preset">Multi-view</button><button id="v3-global-preset">Large regions</button></div>
+      <details open><summary>Image regions</summary><div id="v3-image-filters"></div></details><details open><summary>3D groups</summary><div id="v3-group-filters"></div></details><details><summary>Additional evidence filters</summary><div id="v3-extra-filters"></div></details>
+      <p id="v3-exploration-note" class="v3-help"></p><p class="v3-help"><a href="../analysis/exploration_v3/REPORT.html" target="_blank">Run provenance and geometry contract</a></p></div>
+      <button id="v3-filter-toggle" aria-expanded="false" aria-controls="v3-filter-dock" title="Expand exploratory filters">☷<span>Filters</span></button></aside>
+  <main class="workspace">
+    <section class="scene-panel" aria-label="Interactive three-dimensional benchmark scene">
+      <canvas id="scene" aria-label="Interactive bridge damage review"></canvas>
+      <div class="scene-toolbar">
+        <button id="full-model" type="button">Full model</button>
+        <button id="focus-region" type="button">Focus selected</button>
+        <span id="candidate-summary" aria-live="polite">Loading candidates…</span>
+      </div>
+      <div class="scene-help">Drag to orbit · middle/Shift/right-drag to pan · wheel to zoom · double-click to set orbit centre · Ctrl-click to activate damage</div>
+      <div class="scene-legend" aria-label="Surface agreement legend">
+        <span><i class="swatch recovered"></i>True Positive</span><span><i class="swatch active-gt"></i>False Negative</span>
+        <span><i class="swatch prediction"></i>False Positive</span><span><i class="swatch gt-outline"></i>GT outline</span>
+      </div>
+      <div id="scene-error" class="scene-error" hidden></div>
+    </section>
+
+    <aside class="review-panel">
+      <section id="correction-warning" class="correction-warning" role="note" aria-labelledby="correction-warning-title" hidden>
+        <strong id="correction-warning-title">Correction</strong>
+        <p id="correction-warning-text">Reference grouping comes from the linked saved run.</p>
+      </section>
+
+      <section class="current-scope"><strong>Current full-survey run</strong><p>Saved calibrated imagery and prediction surfaces. Reference groups come from the linked fresh label run; prediction-only area is relative to this partial reference.</p></section>
+      <label class="candidate-browser">Inspect a 3D prediction<select id="candidate-select"><option value="">Choose a component…</option></select></label>
+      <p id="candidate-inspection" class="current-scope" hidden>Showing this prediction component. Select a GT button to return to GT comparison.</p>
+      <nav id="damage-index" class="damage-index" aria-label="Current GT instances"></nav>
+
+      <section class="region-card" aria-live="polite">
+        <div class="region-heading">
+          <div>
+            <div class="eyebrow" id="region-position">Loading reference groups…</div>
+            <h2 id="region-title">GT-001</h2>
+            <p id="region-merge-note" class="region-merge-note" hidden></p>
+          </div>
+          <div id="region-status" class="status-pill">—</div>
+        </div>
+      </section>
+
+      <fieldset class="layer-controls" aria-label="Three-dimensional layers">
+        <legend>3D layers and overlay opacity</legend>
+        <label title="Selected ground truth, independent of candidate filters"><input id="layer-active-gt" type="checkbox" checked> Active GT</label>
+        <label><input id="layer-all-predictions" type="checkbox" checked> All predictions</label>
+        <span class="bulk-layer-controls">
+          <label><input id="layer-all-gt" type="checkbox" checked> All GT instances</label>
+          
+          <label class="layer-opacity-control" for="layer-filtered-opacity">
+            <span>Opacity</span>
+            <input id="layer-filtered-opacity" type="range" min="0" max="100" step="1" value="75" aria-label="2D and 3D overlay opacity">
+            <output id="layer-filtered-opacity-value" for="layer-filtered-opacity" aria-live="polite">75%</output>
+          </label>
+          <button class="info-control layer-info-control" type="button" aria-label="About evaluated 3D surfaces" aria-describedby="layer-overview-info-tooltip">
+            i
+            <span id="layer-overview-info-tooltip" class="info-tooltip" role="tooltip">Predictions use the saved 0.9.5 surface evidence and clipped native footprints. Reference outlines are yellow and drawn above every fill.</span>
+          </button>
+        </span>
+      </fieldset>
+      <fieldset class="layer-controls agreement-controls"><legend>Surface agreement</legend>
+        <label><input id="surface-agreement" type="checkbox" checked>Show surface agreement</label>
+        <select id="agreement-scope" aria-label="Surface agreement scope"><option value="all">Whole model</option><option value="selected">Selected GT / shared group</option></select>
+        <label><input id="agreement-tp" type="checkbox" checked>True Positive</label><label><input id="agreement-fn" type="checkbox" checked>False Negative</label><label><input id="agreement-fp" type="checkbox" checked >False Positive</label><label><input id="agreement-prediction" type="checkbox">Show prediction</label>
+        <small>All live filters update both the surface agreement view and the area measurements.</small>
+      </fieldset>
+
+
+      <section id="outcome-callout" class="outcome-callout" hidden aria-labelledby="outcome-callout-title">
+        <h4 id="outcome-callout-title"></h4>
+        <p id="outcome-callout-text"></p>
+      </section>
+
+      <details id="linked-2d-evidence" class="evidence-drawer" open>
+        <summary class="view-heading">
+          <div>
+            <h3>Linked 2D evidence</h3>
+            <p>Ctrl-click to activate damage · right-click for image options · click to zoom · drag to pan · wheel for fine zoom</p>
+          </div>
+          <span id="linked-evidence-count"></span>
+        </summary>
+        <div class="evidence-drawer-body">
+          <details id="annotation-evidence-details" class="evidence-group evidence-subdrawer" open>
+            <summary class="evidence-group-title">
+              <h4 id="annotation-evidence-title">Original annotations</h4>
+              <span id="annotation-count"></span>
+            </summary>
+            <div class="evidence-subdrawer-body">
+              <section id="annotation-views" class="image-views" aria-live="polite"></section>
+            </div>
+          </details>
+          <hr class="evidence-divider">
+          <details id="projection-evidence-details" class="evidence-group evidence-subdrawer">
+            <summary class="evidence-group-title">
+              <div class="evidence-title-with-info">
+                <h4 id="projection-evidence-title">Label reprojection examples</h4>
+                <button class="info-control" type="button" aria-label="About label reprojection examples" aria-describedby="projection-info-tooltip">
+                  i
+                  <span id="projection-info-tooltip" class="info-tooltip" role="tooltip">This shows how the proposed pipeline would project this example in various images.</span>
+                </button>
+              </div>
+              <span id="projection-count"></span>
+            </summary>
+            <div class="evidence-subdrawer-body">
+              <aside id="projection-case-warning" class="evidence-warning" hidden></aside>
+              <section id="projection-views" class="image-views" aria-live="polite"></section>
+            </div>
+          </details>
+          <hr class="evidence-divider">
+          <details id="prediction-evidence-details" class="evidence-group evidence-subdrawer" open>
+            <summary class="evidence-group-title">
+              <div class="evidence-title-with-info">
+                <h4 id="prediction-evidence-title">Segmentation predictions</h4>
+                <button class="info-control" type="button" aria-label="About segmentation prediction matching" aria-describedby="prediction-info-tooltip">
+                  i
+                  <span id="prediction-info-tooltip" class="info-tooltip" role="tooltip">These are the current full-frame predictions, with the selected GT surface reprojected into the same calibrated image. They are not assigned an exhaustive 2D TP/FP label.</span>
+                </button>
+              </div>
+              <span id="prediction-count"></span>
+            </summary>
+            <div class="evidence-subdrawer-body">
+              <section id="prediction-views" class="image-views" aria-live="polite"></section>
+            </div>
+          </details>
+          <hr class="evidence-divider">
+          <details id="aggregate-evidence-details" class="evidence-group evidence-subdrawer" open>
+            <summary class="evidence-group-title">
+              <div class="evidence-title-with-info">
+                <h4 id="aggregate-evidence-title">Filtered 3D surface in the original image</h4>
+                <button class="info-control" type="button" aria-label="About aggregated matching" aria-describedby="aggregate-info-tooltip">
+                  i
+                  <span id="aggregate-info-tooltip" class="info-tooltip" role="tooltip">This compares the aggregated multiview 3D prediction with the aggregated ground truth in the representative camera. Both projected overlays receive bounded speckle and tiny-hole cleanup within visible mesh support. Stored 3D geometry and reported surface scores are unchanged by this display cleanup.</span>
+                </button>
+              </div>
+              <span id="aggregate-count"></span>
+            </summary>
+            <div class="evidence-subdrawer-body">
+              <section id="aggregate-views" class="image-views aggregate-views" aria-live="polite"></section>
+              <aside id="aggregate-case-warning" class="evidence-warning aggregate-case-warning" hidden></aside>
+              <template id="aggregate-parts-control-template">
+                <label class="aggregate-parts-control" title="Show or hide the contributing segmentation parts of the aggregated prediction.">
+                  <input type="checkbox" data-aggregate-parts-toggle>
+                  <span>Show parts</span>
+                </label>
+              </template>
+            </div>
+          </details>
+        </div>
+      </details>
+
+
+      <details class="analysis-drawer surface-analysis"><summary>Global surface analysis and data</summary><div class="analysis-body">
+      <div id="global-surface-metrics">Loading current run measurements…</div>
+      <p>Prediction-only area is relative to the partial reference. Surface area is deduplicated across observations.</p>
+      <p><a href="/provenance.json" target="_blank">Input provenance</a> · <a href="/analysis/exploration_v3/REPORT.html" target="_blank">Geometry and filter definitions</a></p>
+      </div></details>
+      <div id="retained-detection" hidden></div>
+      <details class="analysis-drawer" hidden>
+        <summary>
+          <span>Legacy histogram metadata</span>
+          <strong id="filter-summary">Loading candidates…</strong>
+        </summary>
+        <div class="analysis-body">
+          <div class="filter-intro">
+            <p id="filter-scope">Loading complete-run metadata…</p>
+            <button id="reset-filters" type="button">Reset filters</button>
+          </div>
+          <div class="histogram-legend" aria-label="Histogram layers">
+            <span><i class="hist-key all"></i>All current components</span>
+            <span><i class="hist-key overlap"></i>GT-overlap components</span>
+            <span><i class="hist-key matched"></i>Associated components</span>
+            <span><i class="hist-key ground-truth"></i>Current GT instances</span>
+          </div>
+          <div id="filter-grid" class="filter-grid"></div>
+          <p class="filter-footnote">All saved components are available. Filters affect review only.</p>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <noscript>This reviewer needs JavaScript enabled.</noscript>
+  <script src="data/mesh-data.js"></script>
+  <script src="data/benchmark-data.js"></script>
+  <script src="data/analysis-views.js"></script>
+  <script src="data/aggregation-data.js"></script>
+  <script src="data/candidate-data.js"></script>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite the UBID-ER-3D paper and identify Labell3D version 0.9.5 when using this software."
+type: software
+title: "Labell3D"
+version: "0.9.5"
+license: CC-BY-NC-SA-4.0
+authors:
+  - name: "KU Leuven Geomatics Research Group"
+repository-code: "https://github.com/ErToBar2/Labell3D_v0.9.5"
+url: "https://ertobar2.github.io/UBID-ER-3D/"
+preferred-citation:
+  type: conference-paper
+  authors:
+    - family-names: "Bartczak"
+      given-names: "Erkki T."
+    - family-names: "Bassier"
+      given-names: "Maarten"
+    - family-names: "Vergauwen"
+      given-names: "Maarten"
+  title: "UBID-ER-3D: Geometry-Assisted Label Reprojection for Exposed Rebar Segmentation in Comprehensive UAS-assisted Bridge Inspection Imagery"
+  collection-title: "IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)"
+  year: 2027
+  url: "https://ertobar2.github.io/UBID-ER-3D/"

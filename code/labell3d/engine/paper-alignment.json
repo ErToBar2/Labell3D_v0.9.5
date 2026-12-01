@@ -1,0 +1,447 @@
+{
+  "audit_id": "labell3d-0.9.3-native-footprints-and-containment-identity-v2",
+  "historical_limit": "Post-submission revisions: native prediction footprints with surface consensus; source review scoped to retained link support; cross-view containment identity using observed guarded same-sheet evidence removed by completion. Annotation geometry filtering and paper tile grid are unchanged. Reviewed reference merges and revised results have separate provenance and evaluation; they are not historical submitted scores.",
+  "files": {
+    "src/annotation_reprojection/annotation_support.py": {
+      "sha256": "00aacfe5fa557fa696e3c2dddf6dd98e3063e94043ca025c900d2e5c1ac7d1bb"
+    },
+    "src/annotation_reprojection/app_cli.py": {
+      "sha256": "7390887b28ea0487091c437263237802f5f886962b0128490253da8faf012f18"
+    },
+    "src/annotation_reprojection/benchmarking.py": {
+      "sha256": "2e758a0562dd26317e822f5dd365b28364409eb26c56c65023e4bd56a28f9814"
+    },
+    "src/annotation_reprojection/camera.py": {
+      "sha256": "8c20951d016aee41839a6ec8679a532bcc4a6efa961dd0c6a015d0cf488268f3"
+    },
+    "src/annotation_reprojection/candidates.py": {
+      "sha256": "3a9d44555c8ff49dd3ca14252261116a49470ec7b2681577963da2aa70fad46a"
+    },
+    "src/annotation_reprojection/checkpoints.py": {
+      "sha256": "2f2e77e19bf0128d66a528e9406877b4746c8afbd1fc2a697ee58b06a390b214"
+    },
+    "src/annotation_reprojection/checkpoint_db.py": {
+      "sha256": "f063a83ac4fc13391e2a2cbe75fc45956911d12572fe661f1d05f1eeb89553a0"
+    },
+    "src/annotation_reprojection/cli.py": {
+      "sha256": "b18e33cfed3561e95205dfd2fd4a1e91ef78d934c72698035c7001e89a5573c9"
+    },
+    "src/annotation_reprojection/completion_audit.py": {
+      "sha256": "99bad254f14e0148b9b7c49c91e6d9f39f4e811a2eddc82d828447baf70cb770"
+    },
+    "src/annotation_reprojection/completion_audit_cli.py": {
+      "sha256": "d36ebba767d141aa10f49bc9e6855b0931d8e01f310cfab12441996282f9cd41"
+    },
+    "src/annotation_reprojection/config.py": {
+      "sha256": "c7f16a6a355f9d470bf7d1e47a609fe14f7f6bcd7aa99b460a2debad757a43c1"
+    },
+    "src/annotation_reprojection/correspondence.py": {
+      "sha256": "75e4acc5322879915d5c05195e193f95771855bb6fdd8de64acf151a3e10564a"
+    },
+    "src/annotation_reprojection/dataset_constructor.py": {
+      "sha256": "5d40d336c81dda77abb06e826e1e7359c46229f762f5ca7d3ba5889201bda5ce"
+    },
+    "src/annotation_reprojection/dataset_support.py": {
+      "sha256": "6b9731dd7046c497e30ad02facbb85d391a24d0642fd41222ce65fb73cfec56d"
+    },
+    "src/annotation_reprojection/debug_visuals.py": {
+      "sha256": "dba1d72708bf670e9b3dbacb28e560ec3a447703db537964985e9dada90d5e6b"
+    },
+    "src/annotation_reprojection/distortion_repair.py": {
+      "sha256": "69fc8a5eabd1faeff963be951a28b993fe292efec672c52bef65acb4538d7cd0"
+    },
+    "src/annotation_reprojection/durable_queue.py": {
+      "sha256": "bf70894ba4f72b04dc889d049d2d070cb6821cb01eedcc8443a7a69e9fd80c32"
+    },
+    "src/annotation_reprojection/effective_quality.py": {
+      "sha256": "9b5c7f31edc45f554bf203a097f609259f60ca801b50cd64014589c280cc9668"
+    },
+    "src/annotation_reprojection/equivalence.py": {
+      "sha256": "cc065a5704db167a251cd3b53a87ef86c463a9f13bddfb4e6401ee99c774bbc0"
+    },
+    "src/annotation_reprojection/fast_pipeline.py": {
+      "sha256": "5f9755c8205032522c364f9fc8989350270c95f72ed078e6f2f7c37d0972deae"
+    },
+    "src/annotation_reprojection/gpu_renderer.py": {
+      "sha256": "eff31d6e1bacccb3a46fb734097bcc95e4f84872536a5d3a717dedf17a336859"
+    },
+    "src/annotation_reprojection/gpu_telemetry.py": {
+      "sha256": "7c15b8245174f25b2a77da1b863b6cf7b4d96403122146225123cf603fe094e6"
+    },
+    "src/annotation_reprojection/group_correspondence.py": {
+      "sha256": "e210d679a598f4b9b16b98cb8c88e2a1d8f6436d7d0b0926c9ebf53ece955dca"
+    },
+    "src/annotation_reprojection/group_correspondence_evaluation.py": {
+      "sha256": "3163a57bd6124b9d86bd78888e4efeb79e829ebc7b25498dfc810b0cc26f5771"
+    },
+    "src/annotation_reprojection/group_correspondence_review.py": {
+      "sha256": "61de405c30bd15348c972afd005c70b74337366de0fe2f046a42eaabf941aba5"
+    },
+    "src/annotation_reprojection/hashing.py": {
+      "sha256": "ca4e03ce005cabc7a66bb8fd9df584099a851a713b2161b2639a85c2abee3052"
+    },
+    "src/annotation_reprojection/human_plus_4_nr.py": {
+      "sha256": "450dab1b532bf49693fea0575e35ca520e916b1c451bed4256489125ce5efcb0"
+    },
+    "src/annotation_reprojection/human_visibility_dataset.py": {
+      "sha256": "a00dfbbe11cfad2b240e0056c1a028e9150e096095dda9df393e9c6feb097796"
+    },
+    "src/annotation_reprojection/implicit_evidence.py": {
+      "sha256": "d56cf67878461d10bff60a54558e215cc9708a43bb4fcbf889160e2b390877ab"
+    },
+    "src/annotation_reprojection/implicit_renderer.py": {
+      "sha256": "050810f25286857c4ff0afba18e9a55db7dcbb63115b8d71def7d3fa3c7ca7b9"
+    },
+    "src/annotation_reprojection/implicit_union.py": {
+      "sha256": "ee2f9f1ad06ebdb99e585637e1f8153128a38cea83b93d5b6f4a5073934d48a3"
+    },
+    "src/annotation_reprojection/inputs.py": {
+      "sha256": "998ddb8bc67746f861f9df90fea1a354641be856ee9a7283d5865ced79b6c32e"
+    },
+    "src/annotation_reprojection/learnability.py": {
+      "sha256": "3b14c1e26d23a324e736857d4d7d9fee4ca5c33691e629a4e5c170f4ce98dab1"
+    },
+    "src/annotation_reprojection/learnability_export.py": {
+      "sha256": "4cfbf7cd7d3f3188b8d4d8851e1ba6ebc66e02e268387f7b92a553725d329895"
+    },
+    "src/annotation_reprojection/learned_verifier.py": {
+      "sha256": "774ba9ea2a096fe1fa1c7ac5dce6430becc0c5a1bafd9842248bd800f3aa522b"
+    },
+    "src/annotation_reprojection/legacy_adapter.py": {
+      "sha256": "ce315bdbb9e7ace20b0143f05d738fb119ee5719ddd6d045260ed7e864cc12ba"
+    },
+    "src/annotation_reprojection/meshlets.py": {
+      "sha256": "4a7d616d5e7aeebe1c406da01a7168a9d1514a27280e795dec2e8d957f047a1d"
+    },
+    "src/annotation_reprojection/meshlet_renderer.py": {
+      "sha256": "45171bee91a8e943264aef20919052c4ac4a59b7dad6b8d017c58d82e21db105"
+    },
+    "src/annotation_reprojection/mesh_cache.py": {
+      "sha256": "5a1412fe9ad58e4ce5edc31a7453709f15b23a53d5c1f3071a4362d54b05274a"
+    },
+    "src/annotation_reprojection/metrics.py": {
+      "sha256": "ed3dd73dbd6e94bc8da8506b9381a9155b72e887460ef9954a55c8efa982612c"
+    },
+    "src/annotation_reprojection/models.py": {
+      "sha256": "943f2fb748e59ac8bb82b1d32a7c6dddfc9feb4501db3f5cc5cc45bf86cb3b57"
+    },
+    "src/annotation_reprojection/paint_renderer.py": {
+      "sha256": "6af83b78206e01c27b462ac5e520077f3470d589cfa2550892c12434841ad5e8"
+    },
+    "src/annotation_reprojection/pipeline.py": {
+      "sha256": "0cabd1e60ea3b9e9a5e3907fc1b243d241bc6efaf0aeab9494efeff0428ea896"
+    },
+    "src/annotation_reprojection/policy.py": {
+      "sha256": "13ea10e0acb6415c6e33e7502b5da02a8a5e96fbed1ce0cf6a77e6d3acfafe42"
+    },
+    "src/annotation_reprojection/prediction_cli.py": {
+      "sha256": "110c84c59d8152c5c63606fa80f650748b917b60a0e05b9818d742aefc0b6e9b"
+    },
+    "src/annotation_reprojection/prediction_footprints.py": {
+      "sha256": "c47d90e9a370952a6c4e922d232091bf1cfcdbd33395048b38d25b283a00dce0"
+    },
+    "src/annotation_reprojection/prediction_lineage.py": {
+      "sha256": "a0ce5b418a095c8b4551ac69b8f8079f9f9003394d0079adae4b5cea9234899c"
+    },
+    "src/annotation_reprojection/prediction_pipeline.py": {
+      "sha256": "d0e121638bf1de860b688426d6a7fec59259bd781862ab711ac44a0634edb2fb"
+    },
+    "src/annotation_reprojection/prediction_prefilter.py": {
+      "sha256": "1d13f09330febf9b1aa25040b31dfbe706052ccc5f60b52b7fe1148cd416b469"
+    },
+    "src/annotation_reprojection/prediction_refinement.py": {
+      "sha256": "a1338ee6c0ccd3385d916397c236949d0af447e5cf9b7323d8b8513800b62ea3"
+    },
+    "src/annotation_reprojection/prediction_surface.py": {
+      "sha256": "bcdd363145ea4a102853a718f71039e0edba93d1ee4b57f338a9759401df51f0"
+    },
+    "src/annotation_reprojection/profiling.py": {
+      "sha256": "7405b67f4758e610dd872a60e02492b0b9ddd2fd1e163516a8dad6d0dab91075"
+    },
+    "src/annotation_reprojection/progress.py": {
+      "sha256": "4e4cd4a4ceb23e085c42b848e0c0b7577e85e5188d0c79359f3b924d0d81cb63"
+    },
+    "src/annotation_reprojection/projection_branch_benchmark.py": {
+      "sha256": "ad0418b0199d53656f081dd79f5215bcf78adddc4ef918e831de8d49c43c09d9"
+    },
+    "src/annotation_reprojection/projection_integrity.py": {
+      "sha256": "f715b74967e0b59939841e2c1a4e22e9ee42bf7a9ea3808e05e12bddd314aaca"
+    },
+    "src/annotation_reprojection/quality_diagnostics.py": {
+      "sha256": "789614930c7f1dc3a16e4cfc52d26f8c475a4d7f65823086815390f116ff6e20"
+    },
+    "src/annotation_reprojection/resource_governor.py": {
+      "sha256": "ee8bd1f92b691e24dfb6816b2f4450e24752f45dc5d68ef67989cb488dd5d0d2"
+    },
+    "src/annotation_reprojection/review.py": {
+      "sha256": "08b8ea015bebb2577e4422c972dfbb88c14d14cf3a3cac91d4711e228a6d5629"
+    },
+    "src/annotation_reprojection/reviewed_geometry_evaluation.py": {
+      "sha256": "80614382f8b22798d758d55d574ac0ef1be0c427b3573c4e1d3d06b09979aac7"
+    },
+    "src/annotation_reprojection/rle.py": {
+      "sha256": "9b1143f08ab19bd3c7dc185d4995072f525ef88e38336029908a2b27a1d11eb7"
+    },
+    "src/annotation_reprojection/robust_alignment.py": {
+      "sha256": "cd5e190b360cecc490bea8cf64cf8cde77ab55eb0e512a3cffe2a7d2e273e610"
+    },
+    "src/annotation_reprojection/robust_export.py": {
+      "sha256": "2a9e04efefcdee81f5bdf9bffaaaf4d00bcc94917802075ea7ed93ca527967ab"
+    },
+    "src/annotation_reprojection/robust_pipeline.py": {
+      "sha256": "9c2108c4df4e91c2681bda6501785c53d100be06affec19a658f4a324edc9505"
+    },
+    "src/annotation_reprojection/robust_surface.py": {
+      "sha256": "e638147524a5d998d64530771488d552f09806d5dd0ffd875d28467936aa0d75"
+    },
+    "src/annotation_reprojection/roi.py": {
+      "sha256": "fb8a1e6cb6adb1d231891520f80c10915d432aeb09437ac44305ad29cecc3838"
+    },
+    "src/annotation_reprojection/run_config.py": {
+      "sha256": "18b8102756521283b5b12b693ccb0969f315ed10cf97a893b5b024eae2a0f043"
+    },
+    "src/annotation_reprojection/scheduler.py": {
+      "sha256": "68259207c7ad1cc5e9c8d7a73b021f81b2648d1df27bcb473ec54ddf209f09fe"
+    },
+    "src/annotation_reprojection/semantic_experiment.py": {
+      "sha256": "df77693693e872794ecab70b2ced2b672548ec91085fba1fc391aa52898ac955"
+    },
+    "src/annotation_reprojection/semantic_experiment_cli.py": {
+      "sha256": "781883faefe9de5e8347753804012f7cda47260709a6f9a86faa66ac54330fb2"
+    },
+    "src/annotation_reprojection/semantic_predictions.py": {
+      "sha256": "7d88f2a8b15f25f800c667e687e36222ab943e77247374adb8c9fe2a3609bba4"
+    },
+    "src/annotation_reprojection/serialization.py": {
+      "sha256": "f8630358e80c02d973577c46e2c3d96b17940808753359cd099445073f2fc8f6"
+    },
+    "src/annotation_reprojection/source_evidence.py": {
+      "sha256": "1937f5d8d50ce5aab30b0ea2e747b2c106be8cfc6efebf3d81ab1ce430af3f63"
+    },
+    "src/annotation_reprojection/source_evidence_fast.py": {
+      "sha256": "9465910009bc8af20c8742f938ef607e3912288b24b633a06ecf71f3a53dc927"
+    },
+    "src/annotation_reprojection/source_geometry.py": {
+      "sha256": "43fe04fda1e01a54e895b75966e867b4a0ab568cd20047f3c8af2841f8d12d7e"
+    },
+    "src/annotation_reprojection/spatial_quality.py": {
+      "sha256": "92faad08a3e11074da56a0aba9742e6a0d9377e6844c8e26c03e8b209c84cbdf"
+    },
+    "src/annotation_reprojection/surface_evaluation.py": {
+      "sha256": "a95c51307ce27b8d4668fdee243accecee96c52cc8d207029a2b7f585e719ed5"
+    },
+    "src/annotation_reprojection/surface_evaluation_cli.py": {
+      "sha256": "39e66a55735db5b069ebeec5ad0dcf366bb8ab44d36cc666eb51b46d90226fe2"
+    },
+    "src/annotation_reprojection/surface_paint.py": {
+      "sha256": "1308e3d0ff1d7775b020c143043e5c13d733c5e9493405c6f0676485d832b0c3"
+    },
+    "src/annotation_reprojection/surface_samples.py": {
+      "sha256": "57575b85175a7ffd621f21d627b2fc5a1695d1c943a3efb3393657fe59a48fc9"
+    },
+    "src/annotation_reprojection/surface_split.py": {
+      "sha256": "c40c78a525444f7e6e0c64436d53fff27f16359e03211afba08f3a5d1fc64e4b"
+    },
+    "src/annotation_reprojection/surface_union.py": {
+      "sha256": "f04fd95a3c0e6dcd77f5fd67830dcdd8d49d23664920c7f3cf9692aa47fd5ffd"
+    },
+    "src/annotation_reprojection/target_tiles.py": {
+      "sha256": "2b25d2a82eeb5d2db33a03a72956b28ef5db9d859abc44906c8bc1513c615f01"
+    },
+    "src/annotation_reprojection/tiny_dataset.py": {
+      "sha256": "4da34e993f761d085c29c8fe8f06edcc3c423b276669c69ae314c7a3a4945cf0"
+    },
+    "src/annotation_reprojection/trajectory.py": {
+      "sha256": "9ceb653c34269d8490a46281ccc71413d5b776c4681cfe53264dddfb00654837"
+    },
+    "src/annotation_reprojection/validation.py": {
+      "sha256": "064f3acee7cc6fe655ba900241e55327cb62d6bbbc6ad816fa8ae147c14b5ce9"
+    },
+    "src/annotation_reprojection/validation_dataset.py": {
+      "sha256": "865af49dda572a3725138b4d40f1f578d2507ccde3137f21ec3a1a21f51da5d1"
+    },
+    "src/annotation_reprojection/vectorization.py": {
+      "sha256": "c6acf0e06e8d73f5e9655f36fd116f7642161055d2c29718fd27fcd2eb448fa9"
+    },
+    "src/annotation_reprojection/visible_dataset.py": {
+      "sha256": "bd5f816231eecf8ae4f8c32745c1f92b55f5b017bca341351e2a209f224989f0"
+    },
+    "src/annotation_reprojection/__init__.py": {
+      "sha256": "fc15f9f82ebbb6aa20321dc16db08f96d548adb1ebca7f3f780df5051cb0c086"
+    },
+    "src/annotation_reprojection/reviewer/data.py": {
+      "sha256": "361005ab56e362998e86fb88a234014449c3e516e2eb3a8e87349be81fab602e"
+    },
+    "src/annotation_reprojection/reviewer/distortion.py": {
+      "sha256": "62a8e5fae6bdc9b4226d5716f039309e784110887f1721ec19f926e7a337469f"
+    },
+    "src/annotation_reprojection/reviewer/inspector.py": {
+      "sha256": "aa70882d22290c6421ac737aaea21dc18103dba6f072707d33aa4352ca964298"
+    },
+    "src/annotation_reprojection/reviewer/qt_app.py": {
+      "sha256": "b989ab5b5e658780f9dd1c9e54ee9b744b2da5aeeb436a765545d99a771532ed"
+    },
+    "src/annotation_reprojection/reviewer/qt_focus.py": {
+      "sha256": "7f7be115445bb189a3d3eb44ebd795f7bfdf18ec923dad2cd9bea98b30481783"
+    },
+    "src/annotation_reprojection/reviewer/qt_images.py": {
+      "sha256": "9d3b6ca7134c99558125e32aa77758e9bab4c2c460abe6a0afffc9fe4c55f7b9"
+    },
+    "src/annotation_reprojection/reviewer/qt_input.py": {
+      "sha256": "52649ead17151141004d59cc578642a5dadacc35743af296dbd9a1d818aa7379"
+    },
+    "src/annotation_reprojection/reviewer/qt_navigation.py": {
+      "sha256": "1bb53c2e11a9f6ea5fc48a779e29558f3d124cfaabbb13f6441a6c4c069e8d93"
+    },
+    "src/annotation_reprojection/reviewer/qt_options.py": {
+      "sha256": "1009c3567a420b5d818aab9545f5f8e917c15e37335e627b6efc74596f81acfc"
+    },
+    "src/annotation_reprojection/reviewer/qt_renderer.py": {
+      "sha256": "d12fbe092c06e04dc3ff2dcb3e3d06ebbf1417d5299e9094058e5ef7d5c98942"
+    },
+    "src/annotation_reprojection/reviewer/qt_session.py": {
+      "sha256": "146cc54d170785542ec3c144664a62d07b294ee9a7cc45576f9b6b455210b38b"
+    },
+    "src/annotation_reprojection/reviewer/qt_settings.py": {
+      "sha256": "b98e603fbc9e9fe45776c5748b3d34390f040e0f416899da8a916ba4c6c8456f"
+    },
+    "src/annotation_reprojection/reviewer/renderer.py": {
+      "sha256": "a3dbf315ec6a16cc4da84d897b18968fe603c2c9e56bda6b9967e530d1824f93"
+    },
+    "src/annotation_reprojection/reviewer/reprojection_policy.py": {
+      "sha256": "64e474e1cb861696ff0d7cd365b470f297fe13d4e5a3cbdc6f530b93eed98955"
+    },
+    "src/annotation_reprojection/reviewer/review_history.py": {
+      "sha256": "d74bf36e071529b9e4499965084dc05d7e32956586cedc3fb91604556909b02e"
+    },
+    "src/annotation_reprojection/reviewer/review_projection.py": {
+      "sha256": "a1059b4a07abfa88a58bebbc8a538bf993f578818c96c06adcc43b643fdaa033"
+    },
+    "src/annotation_reprojection/reviewer/review_store.py": {
+      "sha256": "fb63a3e610f5c7f69df332ddc1edc87e514b746f1455724fc0d4b29ceb66d779"
+    },
+    "src/annotation_reprojection/reviewer/spatial_restrictions.py": {
+      "sha256": "cfdb7b4e2701be92ba7cb307dfaa69731da2c90086bf68144c0b2bb82819e8f0"
+    },
+    "src/annotation_reprojection/reviewer/view_index.py": {
+      "sha256": "b5d5d4669d99b71cf764de223e99e60692d5a668c4c002ee170781901b882a5d"
+    },
+    "src/annotation_reprojection/reviewer/watchdog.py": {
+      "sha256": "d18e2668ab2b0a86d020e4165d91aa803c02be38b9bb22e683e7c1230d6f4b04"
+    },
+    "src/annotation_reprojection/reviewer/__init__.py": {
+      "sha256": "de6e09acf52f460d4b15bd5f43eaef6f14eeae6be13be749eba32695e7b362d9"
+    },
+    "configs/br04_validation_dataset.yaml": {
+      "sha256": "b5362676e29cce665e7362c2e14b5e29972b8603e54d078db9a0b8fd1d3efabe"
+    },
+    "configs/classes.yaml": {
+      "sha256": "7e9c18c545bb75d69c12f041eb74418d9403229af0bdc24e5ccc2a975beacc6b"
+    },
+    "configs/completion_audit.yaml": {
+      "sha256": "a44ea8870c4608999bf14ea07216f1c84cc76d1cb165cab476d98ce4571cdabb"
+    },
+    "configs/dataset_constructor.yaml": {
+      "sha256": "4ffe39ea254799bfbfcb0f1f80f291944776efc46f40ec705f8c1eeedfb27d1e"
+    },
+    "configs/dataset_constructor_allp.yaml": {
+      "sha256": "f7466fc39b613017bb34f86e0f68cadd0a7b923a9de6e788c4b852f8ecd235c9"
+    },
+    "configs/dataset_constructor_focused.yaml": {
+      "sha256": "b302614e7e26a513533975ad1f7d4ab0702570a977ed6de3637b08dbe8d2c3c0"
+    },
+    "configs/focused_experiment_datasets.yaml": {
+      "sha256": "ca076eab9308b399594dcea93269914fe91f743892776a2d5239f29bbd558f0f"
+    },
+    "configs/human_plus_4_nr.yaml": {
+      "sha256": "2da40ea73fdf747f26a52880d09fe4a7b2461d11b0aee275bd1e9e0228d1dba9"
+    },
+    "configs/human_visibility_dataset.yaml": {
+      "sha256": "dcaa8b64e1a48e6575605c0d2026cbdd7760a35672ad7a25f5a72f55c00da5be"
+    },
+    "configs/learnability_p3.yaml": {
+      "sha256": "097539e7f9d3e26d68729834d3d5f8c6f36c32123c4044aeb1d32eb83c70fe83"
+    },
+    "configs/learnability_p3_spatial_v1.yaml": {
+      "sha256": "f93948e0155daf72d929f802625a138c99fa0ce91dde7ee7872e780f3c21237a"
+    },
+    "configs/learnability_p3_v2.yaml": {
+      "sha256": "aa1c47494f794cc77e456e947c8b5d832dd7db6454e9ab89c88c9eaa800124d8"
+    },
+    "configs/learnability_p3_v5.yaml": {
+      "sha256": "73422d599bc6a1c687ebaa4875b3bfdbb96acd9ef0d87191ec87c6aede2b3f3f"
+    },
+    "configs/pipeline.fast-safe.example.yaml": {
+      "sha256": "bd846210fe34caecf5be4f488e9778c883fd4a1bc5f20257f793b57a8f2cb191"
+    },
+    "configs/pipeline.yaml": {
+      "sha256": "33f8e1aad0e3f1ae57c16c215a06aa5f826e9d863f5a30897d7d94c24240db42"
+    },
+    "configs/resources.yaml": {
+      "sha256": "f7887b1db3f762354a73b2a1ff51e81847f7246a263f93ba3a2c9d5bb4651cbd"
+    },
+    "configs/review_policy.yaml": {
+      "sha256": "03577c855ad560fca832f03b98a13b26c0ec0fffaa3723e9afb02983bb5991c0"
+    },
+    "configs/review_policy_hardened_500px.yaml": {
+      "sha256": "9da3cdecfbb44c3652901f2bf8880da648c69d77de164dce5f8cf94312475e1e"
+    },
+    "configs/robustness.yaml": {
+      "sha256": "d720f7375370db8b21e88faaba80a6397bff6aebfacfb05f9073fdabca8e4258"
+    },
+    "configs/semantic_experiment.yaml": {
+      "sha256": "6af089a431762f04fda5f95eb22c908d327e5f148a5bec3ff55a1f761bb3f646"
+    },
+    "configs/semantic_experiment_p3.yaml": {
+      "sha256": "ef3841442d015528852ed8864fbaba92a0a371d1e24f753cd291ed18c0800a80"
+    },
+    "configs/spatial_restriction_review_v2.yaml": {
+      "sha256": "7d227cea38d4a4cab01d4dbf5cd79b87e2e1d131c96ede0ba3b66994059939e2"
+    },
+    "configs/wacv2027_paper_protocol.yaml": {
+      "sha256": "c106f052dcc06d5a19bccb08bd73d6ea09b13b8c9b06b02f3c5ca72a12160306"
+    },
+    "configs/bridges/Br-01-LM.pipeline.yaml": {
+      "sha256": "002232e1a5ec34a18276f612f70fa88c117c59efc10bdbb817e4351212054364"
+    },
+    "configs/bridges/Br-02-DA.pipeline.yaml": {
+      "sha256": "ad229fd9ae0213c7c38480cf0483b2ae56dfdc90848fc85b931b4ba0e87b815e"
+    },
+    "configs/bridges/Br-03-DO.pipeline.yaml": {
+      "sha256": "0bdfbd6ee99c60ac759250ed9cbe3a13d66ead9905b82d935d415011b6a97b21"
+    },
+    "configs/bridges/Br-04-PO.pipeline.yaml": {
+      "sha256": "72dd72c7f7a3c8aecf83f1593249240d8d1397e1de6f891cc0d71f6df60658f9"
+    },
+    "configs/bridges/Br-05-PK.pipeline.yaml": {
+      "sha256": "0388df4859c3a2db00cb8d50c5bf771cbf2912d81c98d6900f5f6bbfbffac1fc"
+    },
+    "configs/reviewer/classes.yaml": {
+      "sha256": "7e9c18c545bb75d69c12f041eb74418d9403229af0bdc24e5ccc2a975beacc6b"
+    },
+    "configs/reviewer/learnability_p3.yaml": {
+      "sha256": "097539e7f9d3e26d68729834d3d5f8c6f36c32123c4044aeb1d32eb83c70fe83"
+    },
+    "configs/reviewer/learnability_p3_spatial_v1.yaml": {
+      "sha256": "f93948e0155daf72d929f802625a138c99fa0ce91dde7ee7872e780f3c21237a"
+    },
+    "configs/reviewer/learnability_p3_v2.yaml": {
+      "sha256": "aa1c47494f794cc77e456e947c8b5d832dd7db6454e9ab89c88c9eaa800124d8"
+    },
+    "configs/reviewer/learnability_p3_v5.yaml": {
+      "sha256": "73422d599bc6a1c687ebaa4875b3bfdbb96acd9ef0d87191ec87c6aede2b3f3f"
+    },
+    "configs/reviewer/review_policy.yaml": {
+      "sha256": "03577c855ad560fca832f03b98a13b26c0ec0fffaa3723e9afb02983bb5991c0"
+    },
+    "configs/reviewer/review_policy_hardened_500px.yaml": {
+      "sha256": "9da3cdecfbb44c3652901f2bf8880da648c69d77de164dce5f8cf94312475e1e"
+    },
+    "configs/reviewer/robustness.yaml": {
+      "sha256": "d720f7375370db8b21e88faaba80a6397bff6aebfacfb05f9073fdabca8e4258"
+    },
+    "configs/reviewer/spatial_restriction_review_v2.yaml": {
+      "sha256": "7d227cea38d4a4cab01d4dbf5cd79b87e2e1d131c96ede0ba3b66994059939e2"
+    }
+  }
+}

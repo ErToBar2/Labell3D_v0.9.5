@@ -1,0 +1,50 @@
+schema_version: annotation_reprojection_human_plus_4_nr_config_v1
+dataset_id: B-Human+4-NR
+class_id: 0
+human_label_classes: [0]
+suggestions_per_region: 3
+label_enlargement_factor: 1.0
+
+bridges:
+  - bridge_id: BR-01
+    site_folder: Br-01-LM
+    paths_config: configs/bridges/Br-01-LM.paths.local.yaml
+    pipeline_config: configs/bridges/Br-01-LM.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+  - bridge_id: BR-02
+    site_folder: Br-02-DA
+    paths_config: configs/bridges/Br-02-DA.paths.local.yaml
+    pipeline_config: configs/bridges/Br-02-DA.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+  - bridge_id: BR-03
+    site_folder: Br-03-DO
+    paths_config: configs/bridges/Br-03-DO.paths.local.yaml
+    pipeline_config: configs/bridges/Br-03-DO.pipeline.yaml
+    spatial_run: annotation_reprojection_spatial_v1
+
+visibility:
+  accepted_status: accepted
+  failed_label_value: 255
+  source_quality_config: configs/semantic_experiment_p3.yaml
+  apply_unreviewed_spatial_restrictions: false
+
+tiling:
+  width: 1216
+  height: 1120
+  safe_margin_px: 64
+  seam_search_radius_px: 160
+  seam_band_px: 16
+  minimum_fragment_pixels: 500
+  minimum_occupied_p3_cells: 8
+  minimum_transverse_width_px: 12.0
+  stride_px: 8
+  positives_only: true
+
+output:
+  full_frame_folder: Full Frame
+  image_copy_mode: hardlink_or_copy
+  semantic_values:
+    background: 0
+    foreground: 1
+    ignore: 255
+  empty_valid_and_test: true

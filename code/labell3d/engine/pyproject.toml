@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "annotation-reprojection"
+version = "1.0.0"
+description = "Precise, resumable and resource-bounded 2D-to-3D-to-2D annotation reprojection"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=2.0,<3",
+  "Pillow>=11,<13",
+  "PyYAML>=6,<7",
+  "Shapely>=2.0,<3",
+  "opencv-python-headless>=4.10,<5",
+  "moderngl>=5.12,<6",
+  "glcontext>=3.0,<4",
+  "scipy>=1.14,<2",
+  "numba>=0.61,<1",
+  "psutil>=6,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "pytest-cov>=6,<8", "jsonschema>=4,<5"]
+learned = ["torch>=2.4", "kornia>=0.8"]
+reviewer = ["PySide6>=6.8,<7"]
+
+[project.scripts]
+annotation-reprojection = "annotation_reprojection.app_cli:main"
+annotation-reprojection-tools = "annotation_reprojection.cli:main"
+annotation-reprojection-experiment = "annotation_reprojection.semantic_experiment_cli:main"
+annotation-reprojection-dataset = "annotation_reprojection.dataset_constructor:main"
+annotation-reprojection-reviewer = "annotation_reprojection.reviewer.qt_app:main"
+annotation-reprojection-predictions = "annotation_reprojection.prediction_cli:main"
+annotation-reprojection-3d-evaluation = "annotation_reprojection.surface_evaluation_cli:main"
+annotation-reprojection-group-evaluation = "annotation_reprojection.group_correspondence_evaluation:main"
+annotation-reprojection-completion-audit = "annotation_reprojection.completion_audit_cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/annotation_reprojection"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,7 @@
+# Calibrated test panel, metres. Plane z=0, facing cameras at z=5.
+v -3 -3 0
+v 3 -3 0
+v 3 3 0
+v -3 3 0
+f 1 2 3
+f 1 3 4

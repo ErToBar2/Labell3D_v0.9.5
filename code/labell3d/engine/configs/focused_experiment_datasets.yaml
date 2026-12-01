@@ -1,0 +1,82 @@
+schema_version: annotation_reprojection_focused_experiment_v1
+spatial_restriction_policy: disabled
+
+datasets:
+  - order: 1
+    id: H-all
+    legacy_id: A1-Human-All
+    role: existing_control
+    source_classes: [0, 1]
+    images: existing_a1_exact
+    projections_per_region: 0
+    visibility_filter: off
+    failed_pixels: foreground
+    spatial_restrictions: off
+    construction: none
+  - order: 2
+    id: H-filtered
+    legacy_id: A2-Human-VisibilityFiltered
+    role: label_quality_ablation
+    source_classes: [0, 1]
+    images: exact_a1_tile_membership
+    projections_per_region: 0
+    visibility_filter: source_2d_whole_polygon
+    failed_pixels: ignore_255
+    spatial_restrictions: off
+    construction: human_visibility_dataset
+  - order: 3
+    id: P0-source
+    legacy_id: P0-Class0-HumanOnly-Filtered
+    role: projection_matched_control
+    source_classes: [0]
+    images: source_only
+    projections_per_region: 0
+    visibility_filter: current_whole_observation
+    failed_pixels: ignore_255
+    spatial_restrictions: off
+    construction: universal_dataset_constructor
+  - order: 4
+    id: P1-auto
+    legacy_id: P1-Class0-Best1
+    role: view_replacement_test
+    source_classes: [0]
+    images: best_source_or_projection
+    projections_per_region: 1
+    visibility_filter: current_whole_observation
+    failed_pixels: ignore_255
+    spatial_restrictions: off
+    construction: universal_dataset_constructor
+  - order: 5
+    id: P4-auto
+    legacy_id: B3-4P
+    role: limited_quantity_test
+    source_classes: [0]
+    images: best_source_or_projection
+    projections_per_region: 4
+    visibility_filter: current_whole_observation
+    failed_pixels: ignore_255
+    spatial_restrictions: off
+    construction: universal_dataset_constructor
+  - order: 6
+    id: P4-reviewed
+    role: human_review_test
+    source_classes: [0]
+    images: exact_p4_after_terminal_review
+    projections_per_region: 4
+    visibility_filter: current_whole_observation
+    failed_pixels: ignore_255
+    spatial_restrictions: reviewer_decision
+    require_terminal_review: true
+    backfill: false
+    construction: semantic_experiment_export_reviewed
+
+not_scheduled_for_training:
+  - B1-H+3P-NF
+  - B2-H+3P
+
+comparisons:
+  - H-all_vs_H-filtered
+  - H-filtered_vs_P0-source
+  - P0-source_vs_P1-auto
+  - P1-auto_vs_P4-auto
+  - P4-auto_vs_P4-reviewed

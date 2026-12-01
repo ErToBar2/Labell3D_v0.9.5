@@ -1,0 +1,45 @@
+schema_version: annotation_reprojection_wacv2027_protocol_v1
+protocol_id: wacv2027_train_validation_audit_test_v1
+title: Semi-Supervised Label Reprojection for Segmentation and Mapping of Concrete Bridge Damage
+
+terminology:
+  semi_supervised_scope: label_construction
+  detector_training: supervised
+
+bridges:
+  train: [BR-01, BR-02, BR-03]
+  validation: [BR-04]
+  projection_and_reviewer_audit: [BR-05]
+  untouched_one_shot_test: [BR-06]
+
+baseline:
+  seed: 42
+  equal_optimizer_updates: true
+  regimes:
+    - H-all
+    - H-filtered
+    - P0-source
+    - P1-auto
+    - P4-auto
+    - P4-reviewed
+  checkpoint_and_threshold_selection: BR-04_only
+  final_evaluation: BR-06_once_after_freeze
+
+reviewed_p4:
+  source_regime: P4-auto
+  require_terminal_review: true
+  terminal_proposal_states: [accepted, rejected, suppressed]
+  backfill: false
+  exact_region_camera_pairs: true
+  projection_only_unknown_value: 255
+
+release:
+  dataset_assets:
+    - full_resolution_images
+    - calibrated_cameras
+    - sfm_mvs_reconstructions
+    - observation_masks
+    - physical_damage_lineage
+    - acquisition_metadata
+    - split_manifests
+  reviewer_gui_repository: separate_anonymous_snapshot_then_public_camera_ready

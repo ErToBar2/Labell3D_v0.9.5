@@ -1,0 +1,16 @@
+Labell3d 0.9.5
+
+L3D-095-001: preserve valid painted-face connectivity using the clipper's
+canonical barycentric edge intervals. This fixes severe source-surface
+truncation without expanding labels or joining genuinely separate sheets.
+Completion reports now expose retained coverage and substantial-loss review
+flags. Processing uses completed-group-render.v6; corrected datasets require
+a fresh run. Previously generated v5 geometry and archives are not repaired
+by updating the software. The frozen engine is unchanged.
+
+Previous release: Labell3d 0.9.4
+
+See the repository README.md for installation, annotation processing, model prediction and headless operation. The optional inference stack is in prediction. Its parameters and reference validation are supplied there. The chronological prediction handoff is in local/stages/s00_prediction.py and s02_prediction_projection.py.
+
+2026-10-30 reviewer and prediction geometry revision
+Native pixel footprints, final distinct-camera surface consensus, producer-ID lineage, disjoint TP/FP/FN overlays, Ctrl-click damage selection, saved label-quality display and paper tile grid. Reviewer caches may be relocated with reviewerRoot. No full-frame image browser. Raw processing remains available; no dataset export is required.

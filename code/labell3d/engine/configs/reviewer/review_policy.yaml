@@ -1,0 +1,31 @@
+schema_version: approach3_review_policy_v1
+meaningful_resolution:
+  minimum_pixels: 16
+  minimum_extent_px: 8.0
+geometry:
+  minimum_visible_pixels: 16
+  minimum_extent_px: 8.0
+  minimum_transverse_width_px: 2.0
+  minimum_source_relative_width: 0.15
+  minimum_visible_fraction: 0.05
+  minimum_incidence_p10: 0.08
+  minimum_border_clearance_px: 8.0
+  maximum_clipped_fraction: 0.05
+appearance:
+  maximum_highlight_fraction: 0.35
+  maximum_dark_fraction: 0.35
+  minimum_luminance_range: 0.08
+  minimum_multiscale_sharpness: 0.01
+  minimum_annulus_contrast: 0.025
+  minimum_profile_contrast_support: 0.35
+  minimum_gradient_retention: 0.45
+  borderline_gradient_retention: 0.30
+learned_borderline:
+  enabled: true
+  provider: disk_lightglue_borderline_v1
+  minimum_matches: 12
+selection:
+  maximum_suggestions_per_region: 3
+  minimum_camera_direction_separation_degrees: 8.0
+  ambiguous_component_vetoes_camera: true
+  retain_top_rejected_per_region: 5

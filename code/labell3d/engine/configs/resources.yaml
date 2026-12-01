@@ -1,0 +1,18 @@
+schema_version: annotation_reprojection_resources_v1
+mode: auto
+ram:
+  reserve_system_gib: 16
+  maximum_gib: 70
+  image_cache_gib: 24
+gpu:
+  maximum_fraction: 0.78
+  reserve_gib: 2
+cpu:
+  leave_physical_cores: 2
+  maximum_cv_workers: 10
+  io_workers: 4
+scheduling:
+  initial_camera_batch: 8
+  minimum_camera_batch: 1
+  maximum_camera_batch: 32
+  gpu_readback_slots: 3
