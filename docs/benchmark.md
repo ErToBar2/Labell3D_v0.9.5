@@ -1,8 +1,8 @@
 # Submit BR-05 predictions
 
-## Score 2D and 3D together
+## Prepare one Project folder
 
-Download BR-05 from the [UBID-ER-3D data release](https://doi.org/10.48804/V7O2ED) and extract it beside `Standalone` and `Prediction`.
+Create `Project` and extract `BR-05-part001.zip` and `BR-05-part002.zip` into it. Both ZIPs have a `BR-05` folder and their contents should merge. Extract the Labell3D benchmark build into `Project` to add `Standalone`, then create `Prediction/masks`. [UBID-ER-3D data release](https://doi.org/10.48804/V7O2ED) · [Benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-template)
 
 ```text
 Project/
@@ -11,23 +11,46 @@ Project/
     2_cameras/cameras.csv
     3_model/
   Standalone/Labell3D-0.9.5/
+    Start Labell3d.bat
+    pack-br05-2d.py
+    code/labell3d/br05-frames.json
   Prediction/
     masks/<frame_id>.png
-    polygons_json/<frame_id>.json  (optional region scores)
 ```
 
-Put one native-size binary PNG per calibrated camera in `Prediction/masks`. Include a background mask for each camera with no detections. If you have Labell3D's matching region score export, place it in `Prediction/polygons_json` to enable the paper's high-confidence single-view rule. PNG-only runs require support from multiple views.
+Run your model on all 2,329 original photographs in `BR-05/1_images`. If you run tile-based inference, stitch the predictions back to the original photograph's pixel grid. Save the binary PNGs in `Prediction/masks` using the same filename stems as the photos. All-zero masks are optional for a 2D submission. For 3D, include an all-zero mask for each image without detections.
 
-From `Project`, run the following command in PowerShell with Python 3.12 and an OpenGL 4.3 driver.
+Install 64-bit Python 3.12. Open `Project` in File Explorer, type `powershell` in the address bar, and press Enter. `Get-Location` should show `Project`. Run `py -3.12 --version` to confirm that the Python launcher can find 3.12. [Python downloads for Windows](https://www.python.org/downloads/windows/)
+
+## Create the 2D ZIP
+
+Run the bundled converter from `Project` to produce `Prediction/br05-2d.zip`.
 
 ```powershell
-& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" `
-  benchmark-project --workspace "$PWD"
+py -3.12 -m pip install numpy pillow
+$labell3d = ".\Standalone\Labell3D-0.9.5"
+py -3.12 "$labell3d\pack-br05-2d.py" "$labell3d\code\labell3d\br05-frames.json" ".\Prediction\masks" ".\Prediction\br05-2d.zip"
+```
+
+## Project into 3D and export both tracks
+
+The following command reads the same `Prediction/masks` folder. Run it from `Project` in PowerShell with a graphics driver that supports OpenGL 4.3.
+
+```powershell
+& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD"
 ```
 
 The command saves a reviewable project, applies the paper's bounded cleanup and 3D footprint refinement, and prints `BR-05-combined-submission.zip` in the completed job folder. It packages the original PNG masks for 2D and the refined mesh cells for 3D. Upload it on the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark) to review both scores and publish them on one row.
 
 The individual track ZIPs are in the same folder. If the combined ZIP exceeds 32 MiB, drop both individual ZIPs into the same submission. Add `--resume JOB` to resume processing or package a completed job, or `--surface-only` to export 3D alone. Use the same `Prediction/masks` files when packaging a saved run.
+
+### Optional region scores
+
+Leave `Prediction/polygons_json` out for mask-only runs. The refinement keeps surface cells supported by at least two distinct camera views.
+
+Labell3D's prediction exporter in the benchmark build writes a `polygons_json` file per image when `EXPORT_JSON` is enabled. Use its `masks_raw` PNGs and `polygons_json` from the same inference run. Copy the complete JSON folder into `Prediction`. The `Native prediction and 3D inspection` section of the benchmark build’s `README.md` explains how to set up inference.
+
+These files carry each predicted region’s mean model confidence. Refinement can also keep support from a single view if the source region contains at least 512 pixels and its mean model confidence is at least 90%.
 
 With two existing BR-05 ZIPs, use the installed CLI to package them together.
 
