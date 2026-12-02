@@ -3,26 +3,6 @@ class_id: 0
 human_label_classes: [0]
 label_enlargement_factor: 1.0
 
-inventory_expectations:
-  class0_polygons: 1646
-
-bridges:
-  - bridge_id: BR-01
-    site_folder: Br-01-LM
-    paths_config: configs/bridges/Br-01-LM.paths.local.yaml
-    pipeline_config: configs/bridges/Br-01-LM.pipeline.yaml
-    spatial_run: annotation_reprojection_spatial_v1
-  - bridge_id: BR-02
-    site_folder: Br-02-DA
-    paths_config: configs/bridges/Br-02-DA.paths.local.yaml
-    pipeline_config: configs/bridges/Br-02-DA.pipeline.yaml
-    spatial_run: annotation_reprojection_spatial_v1
-  - bridge_id: BR-03
-    site_folder: Br-03-DO
-    paths_config: configs/bridges/Br-03-DO.paths.local.yaml
-    pipeline_config: configs/bridges/Br-03-DO.pipeline.yaml
-    spatial_run: annotation_reprojection_spatial_v1
-
 variants:
   B1-H+3P-NF:
     output_folder: B1-unfiltered
@@ -52,33 +32,6 @@ variants:
     failed_pixels: ignore_255
     spatial_restrictions: physical
     tile_fragment_policy: ignore_255
-  B2-H+3P-Ex1:
-    output_folder: B2-filtered-Ex1
-    source_selection: required
-    source_quality: always_foreground
-    target_nominations: 3
-    selection_group: b2_hq_targets
-    quality_screening: true
-    # Ablation: promote precisely the physical footprints that B2 writes as
-    # unknown to ER foreground. Ordinary pixels remain background zero.
-    failed_quality_pixels: foreground
-    projection_composition: visibility_filtered
-    failed_pixels: foreground
-    spatial_restrictions: physical
-    tile_fragment_policy: ignore_255
-  B3-4P:
-    output_folder: B3-4P
-    source_selection: competitive
-    source_quality: visibility_filtered
-    target_nominations: 4
-    selection_group: b3_best_observations
-    quality_screening: true
-    failed_quality_pixels: ignore_255
-    projection_composition: visibility_filtered
-    failed_pixels: ignore_255
-    spatial_restrictions: physical
-    tile_fragment_policy: ignore_255
-
 # This score is used only to compare an already cached HQ source observation
 # with already cached HQ projections. It does not rerun source analytics.
 source_score:

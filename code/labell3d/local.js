@@ -97,7 +97,16 @@ function compositeImage(ctx,camera,t,options){
  L3GroupTools.drawMappings(ctx,data.mappings,t,{quality:options.quality,individual:app().displaySettings().showIndividualMapping,classes:app().state.classes,opacity:options.opacity??.2,active:globalThis.L3GroupReview?.activeId});
 }
 
-async function reviewRun(){if(selectedRun()?.result?.prediction3d)return app().toast('Open the prediction surface with labell3d review --project followed by your working project folder.');reviewStage='projection';activeRun=$('pipeline-run').value;if(!activeRun)return;if(!description.runs.find(r=>r.id===activeRun)?.result)throw Error('This run has not finished.');$('saved-run-indicator').hidden=false;cameraCache.clear();await loadSurfaceList();app().state.scene.setSurfaceMesh([]);app().drawAll();$('pipeline-dialog').close();app().toast('All captured projections loaded. Q toggles quality; grey indicates ignored damage polygons.');}
+async function reviewRun(){
+ const run=selectedRun();
+ if(run?.result?.prediction3d){
+  const button=$('pipeline-review'),caption=button.textContent;
+  button.disabled=true;button.textContent='Preparing 3D review…';
+  try{const review=await api('prediction-review',{job:run.id});window.location.assign(review.url);}
+  finally{button.textContent=caption;button.disabled=false;}
+  return;
+ }
+ reviewStage='projection';activeRun=$('pipeline-run').value;if(!activeRun)return;if(!description.runs.find(r=>r.id===activeRun)?.result)throw Error('This run has not finished.');$('saved-run-indicator').hidden=false;cameraCache.clear();await loadSurfaceList();app().state.scene.setSurfaceMesh([]);app().drawAll();$('pipeline-dialog').close();app().toast('All captured projections loaded. Q toggles quality; grey indicates ignored damage polygons.');}
 function drawSurface(){}
 async function loadSurfaceList(){
  if(selectedRun()?.result?.prediction3d){

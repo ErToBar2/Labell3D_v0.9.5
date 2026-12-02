@@ -66,6 +66,11 @@ def build(project, job_id, output=None, progress=None, source_job=None, asset_la
     workspace.setdefault('settings', {}).update(autoProject=False, reviewUIVersion=5)
     workspace['localView'] = {'run':job_id, 'stage':'projection', 'mode':'review'}
     report = project.refresh()
+    if asset_layout == 'flat.v1':
+        linked = [*report['bindings'].values(), *project.companions()]
+        if any(not Path(path).resolve().is_relative_to(asset_root) for path in linked):
+            raise ValueError('This snapshot needs local copies of the linked assets. Use Save all data… and '
+                             'export from the copy, or run labell3d snapshot with --portable DIRECTORY.')
     images = {cid:Path(path).relative_to(asset_root).as_posix() for cid,path in report['bindings'].items()}
     for camera in workspace['cameras']:
         cid = PureWindowsPath(camera['id']).stem

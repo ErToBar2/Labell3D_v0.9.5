@@ -189,7 +189,7 @@ def run(project, job):
     config = dict(enabled_variants=['A', 'B', 'C'] if options['stage'] == 'ABC' else [options['stage']],
                   suppress_validation=[], bridge_roles={}, planned_splits={bridge: split},
                   tiling=options['tiling'], review_status=options['status'], review_snapshot=options['reviewSnapshot'],
-                  split_filter=options['split'], html_viewer=False,
+                  split_filter=options['split'],
                   include_ignore_only_test=options.get('include_ignore_only_test',False),
                   train_fraction=split['settings']['train_percent'] / 100, context_m=split['settings']['context_m'],class_name=options['className'])
     update('Export clean native tiles', 8)

@@ -8,7 +8,7 @@ This release contains the frozen projection pipeline used for the **UBID-ER-3D**
 
 ## Open a bridge
 
-On Windows, install 64-bit Python 3.12. Download and extract all parts of one bridge, keeping its numbered folders together. From the Labell3D folder, point the launcher at the extracted bridge. The first launch installs the dependencies.
+On Windows, install 64-bit Python 3.12. Download and extract all parts of one bridge, keeping its numbered folders together. From the Labell3D folder, point the launcher at the extracted bridge to open the local browser UI. The first launch installs the dependencies.
 
 ```powershell
 & ".\Start Labell3d.bat" --project "..\BR-05"

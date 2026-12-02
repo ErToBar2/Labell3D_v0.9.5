@@ -182,9 +182,8 @@ def dataset_constructor(project,job,processing_job,options,workspace):
  from .s06_group_quality import ensure_group_quality
  ensure_group_quality(processing_job)
  config_dir=processing_job/'config';csv_path=processing_job/'inputs/cameras.csv';label_root=processing_job/'inputs/labels';source_images=processing_job/'inputs/images'
- settings=yaml.safe_load((ENGINE/'configs/dataset_constructor.yaml').read_text());settings.pop('inventory_expectations',None);settings['class_name']=next((c['name'] for c in workspace.get('classes',[]) if c['id']==int(options.get('classId',S07_EXPORT_DEFAULT_CLASSID))),'Class '+str(options.get('classId',S07_EXPORT_DEFAULT_CLASSID)));settings['excluded_camera_ids']=[Path(str(r['#name'])).stem for r in camera_rows(csv_path) if r.get('labell3d_virtual_source')=='1']
- # The submitted paper uses a fixed native-resolution grid. Legacy adaptive
- # helpers remain available for historical reproducibility, not this export UI.
+ settings=yaml.safe_load((ENGINE/'configs/dataset_constructor.yaml').read_text());settings['class_name']=next((c['name'] for c in workspace.get('classes',[]) if c['id']==int(options.get('classId',S07_EXPORT_DEFAULT_CLASSID))),'Class '+str(options.get('classId',S07_EXPORT_DEFAULT_CLASSID)));settings['excluded_camera_ids']=[Path(str(r['#name'])).stem for r in camera_rows(csv_path) if r.get('labell3d_virtual_source')=='1']
+ # The paper export uses a fixed grid at native image resolution.
  settings['export_contract']='paper_grid_manual_v1'
  settings['export_vector_policy']=VECTOR_POLICY
  from quality_repair import active_revision

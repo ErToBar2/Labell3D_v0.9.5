@@ -19,7 +19,7 @@ from .instance_semantics import Instance,SemanticConflict,remove_contained
 from .abc_validation import validate_camera
 from .exporter import link
 from .projection_inputs import inputs_signature
-from .parallel import safe_stage
+from .exporter import safe_stage
 from project import read_json,atomic_json,sha
 from annotation_reprojection.dataset_constructor import fixed_grid_origins,_atomic_png,_atomic_text
 

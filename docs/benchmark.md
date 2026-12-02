@@ -14,6 +14,8 @@ labell3d process --project BR-05-working --prediction-masks my-masks
 
 Labell3D checks image dimensions, records the source-photo and mask checksums, and projects the supplied pixels onto the calibrated mesh. With binary masks, the default consensus requires support from two camera views. Completed prediction-result folders with region confidence can also be loaded through the `predictionResults` processing option.
 
+After processing finishes, select the prediction run in **Process…** and choose **Review projections** to inspect its 3D instances and supporting images. The command-line equivalent is `labell3d review --project BR-05-working`.
+
 ## Export a prediction
 
 In the local viewer, open the working project, choose **Process…**, select a completed 3D prediction run, then choose **Export benchmark submission**. The download is named `BR-05-benchmark-submission.zip`. Repeat exports of the same saved cells produce the same file. The paper protocol uses the original BR-05 mesh and nominal 5 mm surface grid.

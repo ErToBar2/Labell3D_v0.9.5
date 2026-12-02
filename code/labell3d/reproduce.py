@@ -123,7 +123,7 @@ def publish(project, job, bridge):
             jobs={"BR-05": dict(job=str(job), image_root=assets["image_root"])},
             output="BR05-C", enabled_variants=["C"], train_fraction=.8, context_m=2.0,
             bridge_roles={"BR-05": "test"}, border_reference_dataset="C", suppress_validation=[],
-            shared_validation_dataset="C", name_seed=20261024, html_viewer=False,
+            shared_validation_dataset="C", name_seed=20261024,
             include_ignore_only_test=True, full_test_grid=True, ignore_manual_review_status=True,
             class_name="Exposed rebar", review_status="all", test_tile_content="annotated",
             published_splits=["test"]))

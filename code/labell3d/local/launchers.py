@@ -6,7 +6,9 @@ runs, including projects and application code on different drives.
 """
 from pathlib import Path
 import os
+import subprocess
 import sys
+from urllib.parse import urlsplit
 
 from project import atomic_json, read_json, within
 
@@ -136,13 +138,46 @@ def reviewer_command(project, port=0, no_browser=False):
             jobs.append((result_path.parent.name, result))
     job_name, result = max(jobs, default=('', {}), key=lambda item: item[0])
     if result.get('prediction3d'):
-        review = (project.root / result['prediction3d']['review']).resolve()
-        if not within(review, project.root) or not review.is_file():
-            raise ValueError('The completed prediction review file is missing from this project.')
-        command = [sys.executable, '-m', 'labell3d.supplement_viewer',
-                   '--project', str(project.root), '--job', job_name, '--port', str(port)]
+        command = prediction_review_command(project, job_name, result, port)
     else:
         command = [sys.executable, str(app / 'local/server.py'), '--project', str(project.root), '--port', str(port)]
     if no_browser:
         command.append('--no-browser')
     return command
+
+def prediction_review_command(project, job_name, result, port=0):
+    review = (project.root / result['prediction3d']['review']).resolve()
+    if not within(review, project.root) or not review.is_file():
+        raise ValueError('The completed prediction review file is missing from this project.')
+    return [sys.executable, '-m', 'labell3d.prediction_viewer', '--project', str(project.root),
+            '--job', job_name, '--port', str(port)]
+
+
+def open_prediction_review(project, job):
+    """Prepare the selected run in its own viewer process and return its ready URL."""
+    from loopback import read_service_status
+    if read_json(job / 'status.json').get('status') != 'complete':
+        raise ValueError('Finish prediction processing before opening its 3D review.')
+    result = read_json(job / 'result.json')
+    if not result.get('prediction3d'):
+        raise ValueError('Choose a completed 3D prediction run.')
+    command = prediction_review_command(project, job.name, result) + ['--no-browser']
+    code = str(Path(__file__).resolve().parents[2])
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, (code, os.environ.get('PYTHONPATH')))),
+               PYTHONIOENCODING='utf-8')
+    log_path = job / 'prediction-viewer.log'
+    with log_path.open('a', encoding='utf-8') as log:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=log, env=env,
+                                   text=True, encoding='utf-8', errors='replace',
+                                   creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+        with process.stdout as output:
+            for line in output:
+                if line.startswith('http://127.0.0.1:'):
+                    url = line.strip()
+                    status = read_service_status(urlsplit(url).port, '/api/v3/status', timeout=10)
+                    if status.get('job') == job.name and status.get('project') == str(project.root):
+                        return url
+                    raise ValueError('The prediction viewer opened a different project or run.')
+                log.write(line)
+        process.wait()
+    raise ValueError(f'The prediction viewer could not start. See {log_path}.')

@@ -12,8 +12,8 @@ import numpy as np
 import shapely
 
 from .runtime import bootstrap
-from .supplement_viewer.geometry import cell_uv, read_shapes
-from .supplement_viewer.scoring import instance_matches, metrics, packed
+from .prediction_viewer.geometry import cell_uv, read_shapes
+from .prediction_viewer.scoring import instance_matches, metrics, packed
 
 
 PROTOCOL = "ubid-er-3d.br05.paper.v1"
@@ -118,12 +118,26 @@ def export_job(project_root, job, destination=None):
     return export_review(review, destination or job / "BR-05-benchmark-submission.zip")
 
 
+def _face_areas(mesh) -> np.ndarray:
+    output = np.empty(len(mesh.faces), dtype=np.float64)
+    for start in range(0, len(mesh.faces), 250_000):
+        end = min(len(mesh.faces), start + 250_000)
+        triangles = np.asarray(mesh.positions[mesh.faces[start:end]], dtype=np.float64)
+        output[start:end] = 0.5 * np.linalg.norm(
+            np.cross(
+                triangles[:, 1] - triangles[:, 0],
+                triangles[:, 2] - triangles[:, 0],
+            ),
+            axis=1,
+        )
+    return output
+
+
 def prepare_reference(mesh_cache, reference_groups, destination):
     """Build a scorer's reference from the frozen paper polygons and mesh cache."""
     bootstrap()
     from annotation_reprojection.mesh_cache import MeshCache
     from annotation_reprojection.prediction_surface import ensure_surface_cell_face_resolutions
-    from annotation_reprojection.surface_evaluation import _face_areas
 
     mesh = MeshCache.open(Path(mesh_cache))
     if mesh.mesh_sha256 != MESH_SHA256:

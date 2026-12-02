@@ -3,7 +3,7 @@
 
 def snapshot(value, job):
     if value:
-        raise ValueError("This edition uses the published quality filter.")
+        raise ValueError("Projection uses the published quality filter.")
 
 
 def evaluate(settings, metrics, context, accepted, reasons):

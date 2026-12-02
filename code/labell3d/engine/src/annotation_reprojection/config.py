@@ -33,9 +33,7 @@ def repository_root() -> Path:
         if candidate is None:
             continue
         resolved = candidate.resolve(strict=False)
-        if (resolved / "configs").is_dir() and (
-            resolved / "pyproject.toml"
-        ).is_file():
+        if (resolved / "configs" / "pipeline.yaml").is_file() and (resolved / "integrity.json").is_file():
             return resolved
     raise ConfigurationError(
         "AnnotationReprojection repository root could not be located; set "

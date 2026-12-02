@@ -24,7 +24,6 @@ ABC_EXPORT_PARAM_EXPORT_FROM_PROJECTION_JOBS_DEFAULTS = 7200.0
 
 # Module parameters. Explicit configuration overrides take precedence.
 ABC_EXPORT_DEFAULT_WORKERS = 8
-ABC_EXPORT_DEFAULT_HTML_VIEWER = False
 ABC_EXPORT_DEFAULT_TRAIN_FRACTION = 0.8
 ABC_EXPORT_DEFAULT_MAX_WORKERS = 12
 ABC_EXPORT_RUN_ABS_PSUTIL_PROCESS_PREVIOUS_PID_CREATE_TIME_PREVIOUS_CREATEDAT_THRESHOLD = 2
@@ -175,7 +174,7 @@ def run(config,args):
     if config.get('fixed_borders'):
         from .fixed_borders import normalize_reference
         config['fixed_borders']=normalize_reference(config['fixed_borders'])
-    for arg,key in [('output','output'),('projection_manifest','projection_manifest'),('train_fraction','train_fraction'),('html_viewer','html_viewer')]:
+    for arg,key in [('output','output'),('projection_manifest','projection_manifest'),('train_fraction','train_fraction')]:
         value=getattr(args,arg,None)
         if value is not None:config[key]=str(Path(value).resolve()) if arg in ('output','projection_manifest') else value
     config['jobs']=resolve_jobs(config)
@@ -235,9 +234,6 @@ def run(config,args):
         mapping=rename_release(output,config['jobs'],config.get('name_seed',ABC_EXPORT_DEFAULT_NAME_SEED))
         progress('Write XLSX tile name mapping',unique_tiles=len(mapping));workbook(output)
         result=verify_release(output,config,progress,workers=args.workers)
-        if config.get('html_viewer',ABC_EXPORT_DEFAULT_HTML_VIEWER):
-            from .viewer import create_viewer
-            create_viewer(output)
         progress('Clean ABC export, mapping and full release verification complete','complete',**{k:v for k,v in result.items() if k!='status'})
         return result
     except ExportStopped:progress('ABC export stopped after active camera commits','stopped')
@@ -250,12 +246,12 @@ def default_config(jobs,output,**overrides):
     config=dict(schema='labell3d.clean-abc.v1',export_mode='clean-abc',export_contract=CONTRACT,
         output=str(Path(output).resolve()),jobs=jobs,enabled_variants=['A','B','C'],train_fraction=ABC_EXPORT_DEFAULT_TRAIN_FRACTION,
         context_m=2.,bridge_roles={},border_reference_dataset='C',
-        suppress_validation=['A','B'],shared_validation_dataset='C',name_seed=20261024,html_viewer=True,
+        suppress_validation=['A','B'],shared_validation_dataset='C',name_seed=20261024,
         pipeline_runtime=str(APP),pipeline_implementation=pipeline_implementation(),
         include_ignore_only_test=False,full_test_grid=False,ignore_manual_review_status=False,fixed_borders=None)
     config.update(overrides)
     config['export_implementation']={p.name:sha(p)
-        for p in Path(__file__).parent.iterdir() if p.suffix in ('.py','.mjs')}
+        for p in Path(__file__).parent.iterdir() if p.suffix == '.py'}
     return config
 
 

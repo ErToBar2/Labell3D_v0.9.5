@@ -78,7 +78,7 @@ def main(argv=None):
     view.add_argument('--project')
     view.add_argument('--port', type=int, default=0)
     view.add_argument('--no-browser', action='store_true')
-    review = commands.add_parser('review', help='Open the project reviewer; predictions use the native 3D reviewer')
+    review = commands.add_parser('review', help='Open a completed run in the browser to inspect labels or 3D predictions')
     review.add_argument('--project', required=True)
     review.add_argument('--port', type=int, default=0)
     review.add_argument('--no-browser', action='store_true')
@@ -105,6 +105,7 @@ def main(argv=None):
     snapshot = commands.add_parser('snapshot', help='Export one publication JSON with saved 3D/2D labels and linked assets')
     snapshot.add_argument('--project', required=True)
     snapshot.add_argument('--job', required=True)
+    snapshot.add_argument('--portable', metavar='DIRECTORY', help='First copy the working project and its linked assets to an empty folder')
     benchmark = commands.add_parser('benchmark-export', help='Export a BR-05 submission from a completed prediction job')
     source = benchmark.add_mutually_exclusive_group(required=True)
     source.add_argument('--project')
@@ -164,12 +165,14 @@ def main(argv=None):
         from project import Project, atomic_json, read_json
         if args.command == 'snapshot':
             from publication_export import build
-            print(json.dumps(build(Project(args.project),args.job),indent=2))
+            project = Project(args.project)
+            if args.portable:
+                project = Project(project.portable(args.portable))
+            print(json.dumps(build(project, args.job), indent=2))
             return 0
         if args.command == 'review':
             from launchers import reviewer_command
             project = Project(args.project)
-            project.write_launcher()
             command = reviewer_command(project, args.port, args.no_browser)
             environment = dict(os.environ)
             environment['PYTHONPATH'] = os.pathsep.join([str(APP.parent), environment.get('PYTHONPATH', '')])

@@ -11,11 +11,6 @@ license = {file = "LICENSE"}
 requires-python = ">=3.12,<3.13"
 dynamic = ["dependencies"]
 
-[project.optional-dependencies]
-learned = ["torch>=2.5", "kornia>=0.8,<1"]
-geometry = ["open3d>=0.19,<1"]
-reviewer = ["PySide6>=6.8,<7"]
-
 [project.scripts]
 labell3d = "labell3d.cli:main"
 
@@ -33,6 +28,5 @@ include = ["labell3d*", "final_datasets*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-labell3d = ["*.js", "*.html", "*.css", "*.txt", "*.cmd", "*.ps1", "assets/*.svg", "engine/*.json", "engine/*.toml", "engine/configs/*.yaml", "engine/configs/*/*.yaml"]
-final_datasets = ["*.md", "*.mjs", "review_ui/*.css", "review_ui/*.js", "review_ui/*.html"]
-"labell3d.supplement_viewer" = ["*.html", "*.json", "assets/*.js", "assets/*.css", "assets/*.svg"]
+labell3d = ["*.js", "*.html", "*.css", "*.txt", "assets/*.svg", "engine/*.json", "engine/configs/*.yaml"]
+"labell3d.prediction_viewer" = ["*.html", "assets/*.js", "assets/*.css", "assets/*.svg"]

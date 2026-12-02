@@ -33,7 +33,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'engine/src'));os.environ['ANNOTATION_REPROJECTION_ROOT']=str(ROOT/'engine')
 sys.path.insert(0,str(ROOT.parent))
 def runtime_fingerprint():
- files=[*sorted((ROOT/'local').rglob('*.py')),*sorted(ROOT.glob('*.js')),ROOT/'index.html',ROOT/'style.css',ROOT/'benchmark3d.py',ROOT/'supplement_viewer/scoring.py']
+ files=[*sorted((ROOT/'local').rglob('*.py')),*sorted(ROOT.glob('*.js')),ROOT/'index.html',ROOT/'style.css',ROOT/'benchmark3d.py',ROOT/'prediction_viewer/scoring.py']
  return hashlib.sha256(json.dumps({p.relative_to(ROOT).as_posix():sha(p) for p in files},sort_keys=True).encode()).hexdigest()
 
 class AdoptedWorker:
@@ -165,7 +165,7 @@ class State:
   selected_variants(options)
   if options.get('rejectedPixels','ignore_255')!='ignore_255':raise ValueError('Screened projections use class 255 for rejected damage.')
   if options.get('qualityPlugin') or options.get('thresholds'):
-   raise ValueError('This edition uses the published v0.9.5 quality thresholds.')
+   raise ValueError('Projection uses the published v0.9.5 quality thresholds.')
   self.adopt_worker()
   if self.project and (self.project.root/'PROCESSING-PAUSED.json').exists():raise ValueError('Processing is explicitly paused for this project. Review and saved results remain available.')
   selected_variants(options)
@@ -207,8 +207,13 @@ class State:
   if not self.active_job:return {'status':'idle','percent':100}
   folder=self.active_job;value=read_json(folder/'status.json');value['job']=folder.name
   if self.process and self.process.poll() is not None and value['status']=='running':value.update(status='failed',error='Processing exited before completion. See log.');atomic_json(folder/'status.json',value)
-  latest=sorted((folder/'processing/runs').glob('*/pipeline_state.json'),key=lambda p:p.stat().st_mtime,reverse=True)
-  if latest and value['status']=='running':value['detail']=read_json(latest[0])
+  if value['status']=='running':
+   try:
+    latest=max((folder/'processing/runs').glob('*/pipeline_state.json'),key=lambda p:p.stat().st_mtime,default=None)
+    if latest:value['detail']=read_json(latest)
+   except (FileNotFoundError,PermissionError):
+    # A worker may be replacing this optional progress file during the poll.
+    pass
   log=folder/'job.log';value['log']=''
   if log.exists():
    with log.open('rb') as handle:
@@ -447,6 +452,12 @@ class Handler(BaseHTTPRequestHandler):
    length=int(self.headers.get('Content-Length','0'))
    if not 0<length<=SERVER_DO_POST_0_THRESHOLD_3*SERVER_DO_POST_0_THRESHOLD_2*SERVER_DO_POST_0_THRESHOLD_2:raise ValueError('Request size outside limits.')
    data=json.loads(self.rfile.read(length));path=urllib.parse.urlparse(self.path).path
+   if path=='/api/prediction-review':
+    from launchers import open_prediction_review
+    with STATE.lock:
+     if getattr(STATE.project,'publication',False):raise ValueError('Choose a working project with a completed prediction run.')
+     job=STATE.job(data.get('job',''));project=STATE.project
+    return self.reply({'url':open_prediction_review(project,job)})
    with STATE.lock:
     if path=='/api/publication-export':return self.reply(STATE.publication_snapshot(data.get('job','')))
     if getattr(STATE.project,'publication',False) and path not in ('/api/create','/api/open','/api/close'):
@@ -533,7 +544,7 @@ class Handler(BaseHTTPRequestHandler):
      from review_groups import suggestions
      return self.reply(suggestions(STATE.processing_job(data['job']),data['policy']))
     if path=='/api/quality-preview':
-     if data.get('thresholds'):raise ValueError('This edition displays the recorded quality decisions.')
+     if data.get('thresholds'):raise ValueError('The saved run contains its recorded quality decisions.')
      return self.reply(STATE.camera(data['job'],data['camera']))
     if path=='/api/quality-repair':
      from quality_repair import repair

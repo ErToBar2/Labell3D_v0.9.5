@@ -1,6 +1,0 @@
-schema_version: approach3_class_catalog_v1
-classes:
-  - id: 0
-    name: Exposed Rebar
-    color_rgb: [255, 45, 35]
-

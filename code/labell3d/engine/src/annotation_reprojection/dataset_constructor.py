@@ -31,7 +31,7 @@ from .hashing import (
     sha256_bytes,
     sha256_file,
 )
-from .human_plus_4_nr import (
+from .dataset_helpers import (
     Bridge,
     _atomic_png,
     _atomic_text,
@@ -51,7 +51,7 @@ from .human_plus_4_nr import (
 )
 from .inputs import load_cameras
 from .rle import decode_binary_mask, decode_binary_mask_roi
-from .semantic_experiment import HumanPolygon, _quality_score
+from .human_annotations import HumanPolygon, _quality_score
 from .vectorization import vectorize_mask_p3
 from .metrics import transverse_width_p20
 

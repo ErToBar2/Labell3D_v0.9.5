@@ -20,7 +20,6 @@ def main():
     parser.add_argument('--once',action='store_true',help='Compatibility flag; clean exports run once')
     parser.add_argument('--train-fraction',type=float)
     parser.add_argument('--prepare-only',action='store_true')
-    parser.add_argument('--html-viewer',action=argparse.BooleanOptionalAction,default=None)
     parser.add_argument('--workers',type=int,default=DEFAULT_WORKERS)
     parser.add_argument('--max-workers',type=int,default=DEFAULT_MAX_WORKERS)
     parser.add_argument('--adaptive',action=argparse.BooleanOptionalAction,default=DEFAULT_ADAPTIVE)
@@ -47,7 +46,8 @@ def main():
         if runtime.resolve()!=APP:parser.error('Select a different runtime through FINAL_DATASET_APP before starting the exporter')
     args.output=output
     if args.camera_timeout_seconds<=0:parser.error('Camera timeout must be positive')
-    return run(config,args)
+    run(config,args)
+    return 0
 
 
 if __name__=='__main__':main()

@@ -2,7 +2,6 @@ schema_version: approach3_learnability_config_v3
 model_head:
   name: p3
   stride_px: 8
-review_feedback_file: configs/kennedy_manual_review_v2.yaml
 source:
   minimum_transverse_width_px: 16.0
   minimum_occupied_feature_cells: 8

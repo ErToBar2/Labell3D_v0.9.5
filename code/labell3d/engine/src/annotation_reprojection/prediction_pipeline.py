@@ -44,7 +44,7 @@ from .semantic_predictions import (
     observation_document,
     validate_confidence_regions,
 )
-from .visible_dataset import _camera_to_dict
+from .serialization import _camera_to_dict
 
 # Sampling and execution defaults.
 PREDICTION_PIPELINE_PARAM_PROJECT_SOURCES_INTEGER_LIMIT = 8

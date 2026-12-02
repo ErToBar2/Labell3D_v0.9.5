@@ -10,7 +10,7 @@ from project import read_json, sha
 def context(constructor, bridge):
     from annotation_reprojection.config import load_configuration
     from annotation_reprojection.inputs import load_cameras
-    from annotation_reprojection.human_plus_4_nr import _canonical_groups
+    from annotation_reprojection.dataset_helpers import _canonical_groups
     cached = constructor._contexts.get(bridge.bridge_id)
     if cached is not None:
         return cached
