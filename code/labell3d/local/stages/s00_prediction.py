@@ -8,6 +8,7 @@ import math
 import cv2
 import numpy as np
 from PIL import Image
+from labell3d.benchmark_submission import encode_coco_rle
 from project import atomic_json, camera_rows, read_json, sha
 
 # Prediction input and interchange settings.
@@ -41,26 +42,6 @@ def _bound_file(root, relative):
     return path
 
 
-def encode_coco_rle(mask):
-    """Encode the standard COCO signed differential counts without a dependency."""
-    flat = np.asarray(mask, dtype=np.uint8).reshape(-1, order='F')
-    boundaries = np.flatnonzero(flat[1:] != flat[:-1]) + 1
-    counts = np.diff(np.r_[0, boundaries, len(flat)]).tolist()
-    if flat[0]:
-        counts.insert(0, 0)
-    encoded = []
-    for index, count in enumerate(counts):
-        value = int(count - (counts[index - 2] if index > 2 else 0))
-        while True:
-            code = value & 0x1f
-            value >>= 5
-            more = value != (-1 if code & 0x10 else 0)
-            encoded.append(chr((code | (0x20 if more else 0)) + 48))
-            if not more:
-                break
-    return dict(size=list(mask.shape), counts=''.join(encoded))
-
-
 def _confidence_regions(mask, payload):
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=PREDICTION_FOREGROUND_CONNECTIVITY)
     geometry = {}
@@ -91,6 +72,9 @@ def stage_prediction(project, job, options, workspace=None, progress=None):
     job = Path(job).resolve()
     root = (project.root / Path(masks or results).expanduser()).resolve()
     if masks:
+        if options.get('benchmarkPredictionMasks'):
+            from .s00_benchmark_masks import stage_masks
+            return stage_masks(project, job, root, options.get('predictionRegionScores'), progress)
         return _stage_png_masks(project, job, root)
     document = read_json(root / 'run_contract.json')
     contract, contract_hash = document['contract'], document['contract_sha256']

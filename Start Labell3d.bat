@@ -1,6 +1,9 @@
 @echo off
 setlocal DisableDelayedExpansion
 set "PYTHONDONTWRITEBYTECODE=1"
+set "LABELL3D_ENTRY=viewer"
+if /I "%~1"=="benchmark-project" set "LABELL3D_ENTRY="
+if /I "%~1"=="benchmark-bundle" set "LABELL3D_ENTRY="
 if defined LABELL3D_PYTHON goto explicit_environment
 set "NUMBA_CACHE_DIR=%~dp0.venv\cache\numba"
 if exist "%~dp0.venv\Scripts\python.exe" goto check_install
@@ -28,7 +31,7 @@ call :verify_install
 if errorlevel 1 goto failed
 :run
 set "PYTHONPATH=%~dp0code;%PYTHONPATH%"
-"%~dp0.venv\Scripts\python.exe" -m labell3d viewer %*
+"%~dp0.venv\Scripts\python.exe" -m labell3d %LABELL3D_ENTRY% %*
 if errorlevel 1 goto failed
 exit /b 0
 :python_missing
@@ -54,5 +57,5 @@ if not exist "%LABELL3D_PYTHON%" (
   goto failed
 )
 set "PYTHONPATH=%~dp0code;%PYTHONPATH%"
-"%LABELL3D_PYTHON%" -B -m labell3d viewer %*
+"%LABELL3D_PYTHON%" -B -m labell3d %LABELL3D_ENTRY% %*
 exit /b %ERRORLEVEL%

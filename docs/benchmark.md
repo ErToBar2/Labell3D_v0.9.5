@@ -1,4 +1,41 @@
-# Score BR-05 3D predictions
+# Submit BR-05 predictions
+
+## Score 2D and 3D together
+
+Download BR-05 from the [UBID-ER-3D data release](https://doi.org/10.48804/V7O2ED) and extract it beside `Standalone` and `Prediction`.
+
+```text
+Project/
+  BR-05/
+    1_images/
+    2_cameras/cameras.csv
+    3_model/
+  Standalone/Labell3D-0.9.5/
+  Prediction/
+    masks/<frame_id>.png
+    polygons_json/<frame_id>.json  (optional region scores)
+```
+
+Put one native-size binary PNG per calibrated camera in `Prediction/masks`. Include a background mask for each camera with no detections. If you have Labell3D's matching region score export, place it in `Prediction/polygons_json` to enable the paper's high-confidence single-view rule. PNG-only runs require support from multiple views.
+
+From `Project`, run the following command in PowerShell with Python 3.12 and an OpenGL 4.3 driver.
+
+```powershell
+& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" `
+  benchmark-project --workspace "$PWD"
+```
+
+The command saves a reviewable project, applies the paper's bounded cleanup and 3D footprint refinement, and prints `BR-05-combined-submission.zip` in the completed job folder. It packages the original PNG masks for 2D and the refined mesh cells for 3D. Upload it on the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark) to review both scores and publish them on one row.
+
+The individual track ZIPs are in the same folder. If the combined ZIP exceeds 32 MiB, drop both individual ZIPs into the same submission. Add `--resume JOB` to resume processing or package a completed job, or `--surface-only` to export 3D alone. Use the same `Prediction/masks` files when packaging a saved run.
+
+With two existing BR-05 ZIPs, use the installed CLI to package them together.
+
+```powershell
+labell3d benchmark-bundle --2d br05-2d.zip --3d br05-3d.zip --output br05-combined.zip
+```
+
+## Score 3D alone
 
 The UBID-ER-3D paper benchmark compares exposed-rebar predictions on BR-05 with 28 reviewed damage instances on the original mesh. The submission is one ZIP. It contains every occupied surface cell in the final prediction and the boundaries between predicted instances. The scorer uses a separate ground-truth reference so all methods are evaluated against the same geometry.
 
@@ -20,7 +57,7 @@ After processing finishes, select the prediction run in **Process…** and choos
 
 In the local viewer, open the working project, choose **Process…**, select a completed 3D prediction run, then choose **Export benchmark submission**. The download is named `BR-05-benchmark-submission.zip`. Repeat exports of the same saved cells produce the same file. The paper protocol uses the original BR-05 mesh and nominal 5 mm surface grid.
 
-The same operation is available from the release environment. Replace the example project folder and job identifier with yours.
+The same operation is available from the release environment. Use the 3D-only ZIP with the local surface scorer. Replace the example project folder and job identifier with yours.
 
 ```sh
 labell3d benchmark-export --project BR-05-working --job JOB_ID --output submission.zip

@@ -106,6 +106,14 @@ def main(argv=None):
     snapshot.add_argument('--project', required=True)
     snapshot.add_argument('--job', required=True)
     snapshot.add_argument('--portable', metavar='DIRECTORY', help='First copy the working project and its linked assets to an empty folder')
+    workflow = commands.add_parser('benchmark-project', help='Project BR-05 PNGs and export the combined 2D and 3D scoring ZIP')
+    workflow.add_argument('--workspace', type=Path, default=Path.cwd(), help='Folder containing BR-05 and Prediction')
+    workflow.add_argument('--resume', metavar='JOB', help='Resume the named BR-05 benchmark job')
+    workflow.add_argument('--surface-only', action='store_true', help='Export only the 3D scoring ZIP')
+    bundle = commands.add_parser('benchmark-bundle', help='Combine two existing BR-05 test submission ZIPs')
+    bundle.add_argument('--2d', dest='image_zip', type=Path, required=True)
+    bundle.add_argument('--3d', dest='surface_zip', type=Path, required=True)
+    bundle.add_argument('--output', type=Path, required=True)
     benchmark = commands.add_parser('benchmark-export', help='Export a BR-05 submission from a completed prediction job')
     source = benchmark.add_mutually_exclusive_group(required=True)
     source.add_argument('--project')
@@ -137,6 +145,13 @@ def main(argv=None):
             return 0
         if args.command == 'doctor':
             return doctor(not args.no_gpu)
+        if args.command == 'benchmark-project':
+            from .benchmark_project import project_submission
+            return project_submission(args.workspace, args.resume, wait_for_job, surface_only=args.surface_only)
+        if args.command == 'benchmark-bundle':
+            from .benchmark_submission import bundle
+            print(bundle(args.image_zip, args.surface_zip, args.output))
+            return 0
         if args.command == 'benchmark-export':
             from .benchmark3d import export_job, export_review
             if args.review:

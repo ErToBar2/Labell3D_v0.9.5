@@ -14,7 +14,7 @@ On Windows, install 64-bit Python 3.12. Download and extract all parts of one br
 & ".\Start Labell3d.bat" --project "..\BR-05"
 ```
 
-Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. [Rebuild the paper projections](docs/reproduction.md) · [Project external predictions and score BR-05](docs/benchmark.md)
+Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. The BR-05 workflow can package the original 2D masks and refined 3D projections in one submission ZIP. [Rebuild the paper projections](docs/reproduction.md) · [Prepare a BR-05 benchmark submission](docs/benchmark.md)
 
 ## Citation and license
 
