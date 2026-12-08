@@ -114,7 +114,7 @@ def bundle(image, surface, output):
         raise ValueError("Choose a combined output path separate from both input ZIPs.")
     _check_archive(image, "predictions.jsonl", schema="ubid-er-3d.2d-submission.v1", track="2d-test")
     _check_archive(surface, "surface_cells.npz", bridge="BR-05")
-    limit_message = "The combined ZIP exceeds 32 MiB. Upload both single-track ZIPs together."
+    limit_message = "The combined ZIP exceeds 32 MiB. Upload the individual ZIPs using an upload code."
     if image.stat().st_size + surface.stat().st_size >= MAX_UPLOAD_BYTES:
         raise ValueError(limit_message)
     with TemporaryDirectory(dir=output.parent) as temp:

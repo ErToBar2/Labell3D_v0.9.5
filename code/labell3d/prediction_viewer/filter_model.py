@@ -11,7 +11,9 @@ class FilterModel:
             self.arrays[name]=np.memmap(folder/Path(self.meta.get('binary','filter-cache.bin')).name,mode='r',dtype=d['dtype'],offset=d['offset'],shape=tuple(d['shape']))
         self.G=self.meta['groups'];self.ga=self.meta['baseline']['gt_area_m2'];self.gt_area=np.asarray(self.arrays['gtArea'])
 
-    def state(self,pixels=50,confidence=0):
+    def state(self,pixels=None,confidence=0):
+        if pixels is None:
+            pixels = self.meta['baseline_settings']['minPixels']
         return self.meta['pixels'].index(pixels)*len(self.meta['confidence'])+self.meta['confidence'].index(confidence)
 
     def groups(self,state,config):

@@ -15,7 +15,7 @@ from .scoring import instance_matches, metrics, packed
 
 HERE=Path(__file__).resolve().parent
 CONTRACT='labell3d.supplement-review.v1'
-PIXELS=[50,75,100,150,250,500,750,1000,2000,5000,10000]
+PIXELS=[0,50,75,100,150,250,500,750,1000,2000,5000,10000]
 CONFIDENCE=[0,.5,.6,.65,.7,.75,.8,.825,.85,.875,.9,.925,.95,.975,.99]
 
 @lru_cache(maxsize=1)
@@ -370,7 +370,9 @@ def build(project,job=None):
         filter_meta['surface_consensus']=review['refinement']['policy']
         atomic_json(out/'analysis/exploration_v3/filter-cache.json',filter_meta)
         preset_file=out/'analysis/exploration_v3/optimization.json';preset=read_json(preset_file)
-        preset['note']='The saved run includes native pixel footprints and final surface consensus (two photographs, or a strong single view). Live filters further restrict this saved result; removed surface support is retained in the raw processing files.'
+        preset['note']=('Surface consensus was enabled for this saved run. Live filters apply to the retained cells.'
+                        if filter_meta['surface_consensus']['enabled'] else
+                        'The saved run has surface consensus disabled. Live filters only change this review.')
         atomic_json(preset_file,preset)
     del all_obs,starts
     images=[];pred2d=[];annotation_by_camera=defaultdict(list)
@@ -476,7 +478,7 @@ def build_filters(out,obs,proposals,cameras,mesh,owner,weights,tp_weights,gt_cel
         gtOffsets=np.array(gt_offsets,'<u4'),gtAtoms=np.array(gt_atoms,'<u4'),gtIds=np.array(gt_ids,'<u4'),gtWeights=np.array(gt_values,'<f8'),
         obsGroup=groups,obsPixels=px,obsConfidence=conf.astype('<f8'),obsNonempty=np.ones(O,'u1'),gtArea=gt_area.astype('<f8'))
     folder=out/'analysis/exploration_v3';descriptors=binary_bundle(folder/'filter-cache.bin',arrays)
-    baseline_settings=dict(minPixels=50,minRegionConfidence=0,minArea=0,minViews=1,minBestConfidence=0,minAngle=0,minMapped=0)
+    baseline_settings=dict(minPixels=0,minRegionConfidence=0,minArea=0,minViews=1,minBestConfidence=0,minAngle=0,minMapped=0)
     meta=dict(schema=CONTRACT,pixels=PIXELS,confidence=CONFIDENCE,groups=G,gt_instances=len(gt_area),observations=O,states=S,arrays=descriptors,
               binary='/analysis/exploration_v3/filter-cache.bin',baseline=baseline,baseline_settings=baseline_settings,pixel_probability_threshold=.5,pixel_probability_adjustable=False)
     atomic_json(folder/'filter-cache.json',meta)

@@ -14,7 +14,7 @@ BR05_CAMERA_COUNT = 2329
 BR05_MESH = 'Pont-DeKennedy_TexturedSimplified_Shifted.obj'
 
 
-def project_submission(workspace, resume, wait, *, surface_only=False):
+def project_submission(workspace, resume, wait, *, surface_only=False, paper_mask_cleanup=False, surface_consensus=False):
     root = workspace.expanduser().resolve()
     bridge = root / 'BR-05'
     images = bridge / '1_images'
@@ -54,7 +54,8 @@ def project_submission(workspace, resume, wait, *, surface_only=False):
                 return status
     else:
         options = dict(DEFAULT_PROCESSING, source='prediction', bridgeId='BR-05', predictionMasks=str(masks),
-                       benchmarkPredictionMasks=True)
+                       benchmarkPredictionMasks=True, predictionMaskCleanup=paper_mask_cleanup,
+                       predictionSurfaceConsensus={'enabled': surface_consensus})
         if scores.exists():
             options['predictionRegionScores'] = str(scores)
         identifier = state.start(options, empty_workspace(options['classId']))['job']

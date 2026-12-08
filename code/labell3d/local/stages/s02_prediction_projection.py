@@ -128,9 +128,12 @@ def run_prediction_branch(project, job, options, workspace, update):
                                            surface_cell_edge_m=cell_size)
     raw_review = prediction.run()
     from annotation_reprojection.prediction_refinement import run as refine_prediction
-    update('Reconstruct native footprints and filter final surface support', 65)
+    update('Reconstruct native footprints and fuse final surface support', 65)
+    policy = options.get('predictionSurfaceConsensus')
+    if policy is None and options.get('benchmarkPredictionMasks') and 'predictionMaskCleanup' not in options:
+        policy = {'enabled': True}  # Preserve older benchmark jobs when resuming.
     review = refine_prediction(raw_review, prediction.output_root / 'refined',
-                               policy=options.get('predictionSurfaceConsensus'),
+                               policy=policy,
                                workers=int(options.get('predictionRefinementWorkers', 8)))
     result = dict(schema='labell3d.prediction-result.v1', job=job.name,
                   observation_role='model_prediction', is_ground_truth=False,

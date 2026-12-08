@@ -1,62 +1,30 @@
 # Submit BR-05 predictions
 
-## Prepare one Project folder
+Save your prediction masks as native-resolution single-channel binary PNGs. Use the original photograph stems and 0 for background, with 1 or 255 for rebar. Stitch tiled outputs onto the original pixel grid. The 2D scorer treats omitted frames as empty. The 3D projection requires all 2,329 registered frames, including blank PNGs.
 
-Create `Project` and extract `BR-05-part001.zip` and `BR-05-part002.zip` into it. Both ZIPs have a `BR-05` folder and their contents should merge. Extract the Labell3D benchmark build into `Project` to add `Standalone`, then create `Prediction/masks`. [UBID-ER-3D data release](https://doi.org/10.48804/V7O2ED) · [Benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-template)
+## 2D ZIP
 
-```text
-Project/
-  BR-05/
-    1_images/
-    2_cameras/cameras.csv
-    3_model/
-  Standalone/Labell3D-0.9.5/
-    Start Labell3d.bat
-    pack-br05-2d.py
-    code/labell3d/br05-frames.json
-  Prediction/
-    masks/<frame_id>.png
-```
-
-Run your model on all 2,329 original photographs in `BR-05/1_images`. If you run tile-based inference, stitch the predictions back to the original photograph's pixel grid. Save the binary PNGs in `Prediction/masks` using the same filename stems as the photos. All-zero masks are optional for a 2D submission. For 3D, include an all-zero mask for each image without detections.
-
-Install 64-bit Python 3.12. Open `Project` in File Explorer, type `powershell` in the address bar, and press Enter. `Get-Location` should show `Project`. Run `py -3.12 --version` to confirm that the Python launcher can find 3.12. [Python downloads for Windows](https://www.python.org/downloads/windows/)
-
-## Create the 2D ZIP
-
-Run the bundled converter from `Project` to produce `Prediction/br05-2d.zip`.
+Download the frame list and converter from the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark). Run with Python 3.12, NumPy, and Pillow:
 
 ```powershell
-py -3.12 -m pip install numpy pillow
-$labell3d = ".\Standalone\Labell3D-0.9.5"
-py -3.12 "$labell3d\pack-br05-2d.py" "$labell3d\code\labell3d\br05-frames.json" ".\Prediction\masks" ".\Prediction\br05-2d.zip"
+py -3.12 pack-br05-2d.py br05-frames.json Prediction/masks br05-2d.zip
 ```
 
-## Project into 3D and export both tracks
+## 3D ZIP
 
-The following command reads the same `Prediction/masks` folder. Run it from `Project` in PowerShell with a graphics driver that supports OpenGL 4.3.
+Extract both [BR-05 data parts](https://doi.org/10.48804/V7O2ED) and the [benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip) into one workspace. With 64-bit Python 3.12 and OpenGL 4.3, run from that workspace:
 
 ```powershell
-& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD"
+& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --surface-only
 ```
 
-The command saves a reviewable project, applies the paper's bounded cleanup and 3D footprint refinement, and prints `BR-05-combined-submission.zip` in the completed job folder. It packages the original PNG masks for 2D and the refined mesh cells for 3D. Upload it on the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark) to review both scores and publish them on one row.
+The command writes `BR-05-benchmark-submission.zip` in the completed job folder and prints its path. New runs preserve the supplied masks and all geometrically supported cells by default, including single-view cells. `--paper-mask-cleanup` and `--surface-consensus` opt into the original paper settings independently. Consensus requires two calibrated views. If supplied region scores match the masks, it can also retain a single view with at least 512 region pixels and mean confidence of 0.90 or higher. Exported `manifest.json` records the effective filters as `projection_filters`.
 
-The individual track ZIPs are in the same folder. If the combined ZIP exceeds 32 MiB, drop both individual ZIPs into the same submission. Add `--resume JOB` to resume processing or package a completed job, or `--surface-only` to export 3D alone. Use the same `Prediction/masks` files when packaging a saved run.
+Use `--resume JOB` to resume a run with its saved settings. The viewer can inspect and export a completed run. Reviewer sliders apply to the displayed result.
 
-### Optional region scores
+## Upload
 
-Leave `Prediction/polygons_json` out for mask-only runs. The refinement keeps surface cells supported by at least two distinct camera views.
-
-Labell3D's prediction exporter in the benchmark build writes a `polygons_json` file per image when `EXPORT_JSON` is enabled. Use its `masks_raw` PNGs and `polygons_json` from the same inference run. Copy the complete JSON folder into `Prediction`. The `Native prediction and 3D inspection` section of the benchmark build’s `README.md` explains how to set up inference.
-
-These files carry each predicted region’s mean model confidence. Refinement can also keep support from a single view if the source region contains at least 512 pixels and its mean model confidence is at least 90%.
-
-With two existing BR-05 ZIPs, use the installed CLI to package them together.
-
-```powershell
-labell3d benchmark-bundle --2d br05-2d.zip --3d br05-3d.zip --output br05-combined.zip
-```
+Upload either track by itself. To pair the tracks, upload the separate ZIPs together or use the first upload’s code with the second ZIP. A combined ZIP containing `br05-2d.zip` and `br05-3d.zip` also works if it fits the site limit.
 
 ## Score 3D alone
 
@@ -72,7 +40,7 @@ In a local working project, choose **Process → Source labels → External pred
 labell3d process --project BR-05-working --prediction-masks my-masks
 ```
 
-Labell3D checks image dimensions, records the source-photo and mask checksums, and projects the supplied pixels onto the calibrated mesh. With binary masks, the default consensus requires support from two camera views. Completed prediction-result folders with region confidence can also be loaded through the `predictionResults` processing option.
+Labell3D checks image dimensions, records the source-photo and mask checksums, and projects the supplied pixels onto the calibrated mesh. The default retains geometrically supported predictions from a single camera.
 
 After processing finishes, select the prediction run in **Process…** and choose **Review projections** to inspect its 3D instances and supporting images. The command-line equivalent is `labell3d review --project BR-05-working`.
 

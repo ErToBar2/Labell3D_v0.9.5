@@ -74,7 +74,10 @@ def stage_prediction(project, job, options, workspace=None, progress=None):
     if masks:
         if options.get('benchmarkPredictionMasks'):
             from .s00_benchmark_masks import stage_masks
-            return stage_masks(project, job, root, options.get('predictionRegionScores'), progress)
+            return stage_masks(
+                project, job, root, options.get('predictionRegionScores'), progress,
+                paper_cleanup=options.get('predictionMaskCleanup'),
+            )
         return _stage_png_masks(project, job, root)
     document = read_json(root / 'run_contract.json')
     contract, contract_hash = document['contract'], document['contract_sha256']

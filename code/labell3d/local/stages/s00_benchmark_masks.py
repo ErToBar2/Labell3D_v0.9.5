@@ -8,7 +8,7 @@ import json
 import numpy as np
 from PIL import Image
 
-from labell3d import benchmark_mask_cleanup as p06_postprocessing
+from labell3d import benchmark_mask_cleanup
 from project import camera_rows, read_json, sha
 from .s00_prediction import (
     PREDICTION_CONFIDENCE_KIND,
@@ -58,20 +58,24 @@ def clean_prediction(data, size, path, cleanup):
         _require(foreground in (0, 1, 255) and not np.any((values != 0) & (values != foreground)),
                  f'{path.name} must be a binary prediction mask.')
         values = values != 0
+    if not cleanup:
+        return values
     rows = np.flatnonzero(values.any(axis=1))
     clean = np.zeros(values.shape, dtype=bool, order='F')
     if rows.size:
         columns = np.flatnonzero(values.any(axis=0))
         box = np.s_[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1]
-        _, cleaned, _, _, _ = p06_postprocessing.clean_mask(values[box], cleanup)
+        _, cleaned, _, _, _ = benchmark_mask_cleanup.clean_mask(values[box], cleanup)
         clean[box] = cleaned
     return clean
 
 
-def stage_masks(project, job, mask_folder, score_folder=None, progress=None):
+def stage_masks(project, job, mask_folder, score_folder=None, progress=None, *, paper_cleanup=False):
     root = Path(mask_folder).resolve()
     score_root = Path(score_folder).resolve() if score_folder else None
-    cleanup = {key: getattr(p06_postprocessing, key) for key in p06_postprocessing.PARAMETERS}
+    # Older benchmark jobs had implicit paper cleanup. Keep their saved inputs resumable.
+    cleanup = ({key: getattr(benchmark_mask_cleanup, key) for key in benchmark_mask_cleanup.PARAMETERS}
+               if paper_cleanup is not False else {})
     cameras = camera_rows(project.data['assets']['camera_csv'])
     names = [Path(row['#name'].replace('\\', '/')).stem for row in cameras]
     by_name = {name.casefold(): name for name in names}
@@ -94,9 +98,12 @@ def stage_masks(project, job, mask_folder, score_folder=None, progress=None):
                  and inventory.is_file() and sha(inventory) == saved['inventory_sha256'],
                  'Prediction inputs changed. Start a new projection job.')
         return saved
+    encoding = dict(postprocessing=cleanup)
+    if paper_cleanup is not None:
+        encoding.update(input_format='native_binary_png.v1', threshold=.5, threshold_domain='decoded_binary_label')
     metadata = dict(schema_version=PREDICTION_INVENTORY_SCHEMA, record_type='metadata',
                     observation_role='model_prediction', is_ground_truth=False, spec_sha256=identity,
-                    source=dict(image_count=len(cameras), kind='binary_png'), inference=dict(postprocessing=cleanup),
+                    source=dict(image_count=len(cameras), kind='binary_png'), inference=encoding,
                     confidence=dict(kind=confidence_kind, dense_scores_available=False))
 
     def frame(item):
@@ -132,5 +139,5 @@ def stage_masks(project, job, mask_folder, score_folder=None, progress=None):
         for count, record in enumerate(pool.map(frame, enumerate(zip(names, cameras))), 1):
             output.append(record)
             if progress and (count % 50 == 0 or count == len(cameras)):
-                progress(dict(stage='Clean native PNG masks', completed=count, total=len(cameras)))
+                progress(dict(stage='Import native PNG masks', completed=count, total=len(cameras)))
     return _save_inventory(job, root, output, camera_records, identity, 0, confidence_kind)

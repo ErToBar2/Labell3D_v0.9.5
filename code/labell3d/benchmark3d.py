@@ -45,6 +45,54 @@ def file_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _projection_filters(filters):
+    """Validate metadata for later comparison. Scoring uses the submitted cells."""
+    integer = lambda value: type(value) is int and 1 <= value <= 2**31 - 1
+    ratio = lambda value: type(value) in (int, float) and 0 <= value <= 1
+    settings = {
+        "mask_cleanup": {
+            "minimum_region_pixels": integer,
+            "maximum_hole_pixels": lambda value: type(value) is int and 0 <= value <= 2**31 - 1,
+            "maximum_region_growth_fraction": ratio,
+            "minimum_region_mean_confidence": lambda value: value is None or ratio(value),
+        },
+        "surface_consensus": {
+            "minimum_distinct_cameras": integer,
+            "strong_single_view_score": ratio,
+            "strong_single_view_pixels": integer,
+        },
+    }
+    if not isinstance(filters, dict) or filters.keys() != settings.keys():
+        raise ValueError("Invalid BR-05 projection filters.")
+    for name, validators in settings.items():
+        values = filters[name]
+        if name == "mask_cleanup" and values is None:
+            continue  # An older review may have no recorded input cleanup settings.
+        if not isinstance(values, dict) or type(values.get("enabled")) is not bool:
+            raise ValueError(f"Invalid BR-05 filter settings for {name}.")
+        active = validators if values["enabled"] else {}
+        if values.keys() != {"enabled", *active} or any(not check(values[key]) for key, check in active.items()):
+            raise ValueError(f"Invalid BR-05 filter settings for {name}.")
+    return filters
+
+
+def _review_filters(refinement):
+    policy = refinement["policy"]
+    consensus = {"enabled": policy["enabled"]}
+    if consensus["enabled"]:
+        consensus.update({key: policy[key] for key in (
+            "minimum_distinct_cameras", "strong_single_view_score", "strong_single_view_pixels",
+        )})
+    settings = refinement.get("mask_cleanup")
+    cleanup = None if settings is None else {"enabled": bool(settings)}
+    if settings:
+        cleanup.update(minimum_region_pixels=settings["MIN_REGION_PIXELS"],
+                       maximum_hole_pixels=settings["MAX_HOLE_PIXELS"],
+                       maximum_region_growth_fraction=settings["MAX_REGION_GROWTH_FRACTION"],
+                       minimum_region_mean_confidence=settings.get("MIN_REGION_MEAN_CONFIDENCE"))
+    return _projection_filters({"mask_cleanup": cleanup, "surface_consensus": consensus})
+
+
 def export_review(review_path, destination, *, cell_path=None):
     """Package the saved final surface cells. An explicit path permits archive replay."""
     review_path = Path(review_path).resolve()
@@ -73,10 +121,13 @@ def export_review(review_path, destination, *, cell_path=None):
                     break
         if cell_path is None:
             raise ValueError("Saved surface cells are missing beside the review. Supply their location with --cells.")
-    return write_submission(cell_path, destination, expected_sha256=review["surface_cells_sha256"])
+    return write_submission(
+        cell_path, destination, expected_sha256=review["surface_cells_sha256"],
+        projection_filters=_review_filters(review["refinement"]),
+    )
 
 
-def write_submission(cells, destination, *, expected_sha256=None):
+def write_submission(cells, destination, *, expected_sha256=None, projection_filters=None):
     """Package a numeric cells/proposal_offsets NPZ from Labell3D or a custom harness."""
     cells, destination = Path(cells), Path(destination)
     if cells.resolve() == destination.resolve():
@@ -87,12 +138,15 @@ def write_submission(cells, destination, *, expected_sha256=None):
     if expected_sha256 is not None and hashlib.sha256(payload).hexdigest() != expected_sha256:
         raise ValueError("Saved surface cells differ from the prediction review.")
     _read_cells(io.BytesIO(payload))
+    manifest = dict(MANIFEST)
+    if projection_filters is not None:
+        manifest["projection_filters"] = _projection_filters(projection_filters)
     with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
         temporary = Path(stream.name)
     try:
         with ZipFile(temporary, "w", compression=ZIP_STORED) as bundle:
-            manifest = json.dumps(MANIFEST, sort_keys=True).encode("utf-8")
-            for name, data in (("manifest.json", manifest), ("surface_cells.npz", payload)):
+            manifest_bytes = json.dumps(manifest, sort_keys=True).encode("utf-8")
+            for name, data in (("manifest.json", manifest_bytes), ("surface_cells.npz", payload)):
                 entry = ZipInfo(name)
                 entry.create_system = 3
                 entry.external_attr = 0o600 << 16
@@ -169,10 +223,17 @@ def prepare_reference(mesh_cache, reference_groups, destination):
     return destination
 
 
-def _manifest(bundle):
+def _manifest(bundle, *, submission=False):
     info = bundle.getinfo("manifest.json")
-    if info.file_size > 4096 or json.loads(bundle.read(info)) != MANIFEST:
+    if info.file_size > 4096:
         raise ValueError("Expected the versioned BR-05 paper mesh and grid.")
+    manifest = json.loads(bundle.read(info))
+    if not isinstance(manifest, dict):
+        raise ValueError("Expected the versioned BR-05 paper mesh and grid.")
+    filters = _projection_filters(manifest.pop("projection_filters")) if submission and "projection_filters" in manifest else None
+    if manifest != MANIFEST:
+        raise ValueError("Expected the versioned BR-05 paper mesh and grid.")
+    return filters
 
 
 def _check_reference_groups(reference_data):
@@ -207,10 +268,11 @@ def _load_submission(path):
         if sorted(bundle.namelist()) != ["manifest.json", "surface_cells.npz"]:
             raise ValueError("Expected manifest.json and surface_cells.npz.")
         _check_zip_methods(bundle)
-        _manifest(bundle)
+        filters = _manifest(bundle, submission=True)
         if bundle.getinfo("surface_cells.npz").file_size > MAX_ARCHIVE_BYTES:
             raise ValueError("Surface cell file exceeds the upload limit.")
-        return _read_cells(io.BytesIO(bundle.read("surface_cells.npz")))
+        cells, offsets = _read_cells(io.BytesIO(bundle.read("surface_cells.npz")))
+        return cells, offsets, filters
 
 
 def _read_cells(payload):
@@ -253,7 +315,7 @@ def _reference(path):
 
 def score_submission(submission, reference):
     """Use exact reference polygons and area-weighted predicted cells as in the paper."""
-    cells, offsets = _load_submission(submission)
+    cells, offsets, filters = _load_submission(submission)
     resolution, face_areas, groups = _reference(reference)
     faces = cells["face_id"]
     if (np.any(faces >= len(resolution)) or np.any(cells["orientation"] > 1)
@@ -317,7 +379,7 @@ def score_submission(submission, reference):
                 for i, (identifier, match) in enumerate(zip(REFERENCE_IDS, matches)) if match >= 0
             ],
         }
-    return {
+    result = {
         "protocol": PROTOCOL, **metrics(tp, prediction_area, gt_area),
         "prediction_groups": len(prediction_areas), "reference_instances": len(groups),
         "instances_with_overlap": sum(value > 0 for value in coverage),
@@ -325,3 +387,6 @@ def score_submission(submission, reference):
         "instance_coverage": dict(zip(REFERENCE_IDS, coverage)),
         "instance_detection": detection,
     }
+    if filters is not None:
+        result["projection_filters"] = filters
+    return result

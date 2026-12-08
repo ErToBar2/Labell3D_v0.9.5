@@ -7,7 +7,6 @@ import json
 import os
 import re
 import shutil
-import zipfile
 import yaml
 
 
@@ -55,7 +54,7 @@ def prepare(root):
                       archiveSHA256=manifest['sha256'], schema='labell3d.archive-project.v1')
         _write(marker, record)
     if not ready:
-        _initialize(root, job, archive)
+        _initialize(root, job, record)
         record['prepared'] = True
         _write(marker, record)
     # The saved group pointer includes absolute paths; rebind only verified inputs.
@@ -74,18 +73,13 @@ def prepare(root):
             _write(pointer, grouped)
 
 
-def _initialize(root, job, archive):
+def _initialize(root, job, record):
+    from archive_store import Store
+
     project = _json(root / 'project.labell3d.json')
-    with zipfile.ZipFile(archive) as z:
-        inventory = json.loads(z.read('CONTENTS.json'))
-        proofs = {item['path']: item for item in inventory['files']}
-        if len(proofs) != len(inventory['files']) or set(z.namelist()) != set(proofs) | {'CONTENTS.json'}:
-            raise ValueError('Archive member inventory is inconsistent.')
-        def read(name):
-            data = z.read(name)
-            if hashlib.sha256(data).hexdigest() != proofs[name]['sha256']:
-                raise ValueError('Archive member checksum failed: ' + name)
-            return data
+    store = Store(root, record)
+    with store.zip:
+        proofs, read = store.entries, store.read
         workspace = json.loads(read('workspace.json'))
         mesh_sha = (workspace.get('mesh') or {}).get('sha256')
         if not mesh_sha:
@@ -112,6 +106,8 @@ def _initialize(root, job, archive):
             if not shell:
                 continue
             target = job / name
+            if not target.resolve().is_relative_to(job.resolve()):
+                raise ValueError('Projection checkpoint must stay inside its job.')
             if target.exists():
                 if _sha(target) != proofs[name]['sha256']:
                     raise ValueError('An existing job file differs; refusing to overwrite ' + name)

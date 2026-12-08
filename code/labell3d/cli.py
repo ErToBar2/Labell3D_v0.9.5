@@ -110,6 +110,8 @@ def main(argv=None):
     workflow.add_argument('--workspace', type=Path, default=Path.cwd(), help='Folder containing BR-05 and Prediction')
     workflow.add_argument('--resume', metavar='JOB', help='Resume the named BR-05 benchmark job')
     workflow.add_argument('--surface-only', action='store_true', help='Export only the 3D scoring ZIP')
+    workflow.add_argument('--paper-mask-cleanup', action='store_true', help='Apply the paper’s small-region and hole-filling rules')
+    workflow.add_argument('--surface-consensus', action='store_true', help='Require two distinct cameras or a strong single view')
     bundle = commands.add_parser('benchmark-bundle', help='Combine two existing BR-05 test submission ZIPs')
     bundle.add_argument('--2d', dest='image_zip', type=Path, required=True)
     bundle.add_argument('--3d', dest='surface_zip', type=Path, required=True)
@@ -147,7 +149,12 @@ def main(argv=None):
             return doctor(not args.no_gpu)
         if args.command == 'benchmark-project':
             from .benchmark_project import project_submission
-            return project_submission(args.workspace, args.resume, wait_for_job, surface_only=args.surface_only)
+            if args.resume and (args.paper_mask_cleanup or args.surface_consensus):
+                raise ValueError('Resume uses the saved filters. Start a new projection to change them.')
+            return project_submission(
+                args.workspace, args.resume, wait_for_job, surface_only=args.surface_only,
+                paper_mask_cleanup=args.paper_mask_cleanup, surface_consensus=args.surface_consensus,
+            )
         if args.command == 'benchmark-bundle':
             from .benchmark_submission import bundle
             print(bundle(args.image_zip, args.surface_zip, args.output))

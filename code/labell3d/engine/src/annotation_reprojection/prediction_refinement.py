@@ -20,7 +20,7 @@ from .prediction_pipeline import _UnionFind,SemanticPredictionProjectionPipeline
 from .prediction_footprints import from_visible_pixels,read_shapes,write_shapes
 from .prediction_lineage import read_producer_ids
 
-POLICY={'schema':'native-footprint-consensus.v1','enabled':True,'minimum_distinct_cameras':2,
+POLICY={'schema':'native-footprint-consensus.v1','enabled':False,'minimum_distinct_cameras':2,
         'strong_single_view_score':.9,'strong_single_view_pixels':512}
 
 def packed(cells):
@@ -53,6 +53,11 @@ def run(base_review,output_root,policy=None,workers=8):
         value=dict(status='running',stage=stage,**kw);atomic_write_json(output_root/'status.json',value);print(json.dumps(value),flush=True)
     mesh=MeshCache.open(Path(base['mesh_cache_root']));resolutions,resolution_hash=ensure_surface_cell_face_resolutions(mesh,Path(base['cache_root']),edge_m=float(base['surface_coordinate_system']['nominal_cell_edge_m']))
     cameras={c['camera_id']:Camera(c['camera_id'],Path(c['image_path']),c['width'],c['height'],np.array(c['center_world']),np.array(c['world_to_camera_rotation']),**c['intrinsics'],**c['distortion']) for c in base['camera_registry']}
+    with Path(base['predictions_jsonl']).open(encoding='utf-8') as stream:
+        encoding=json.loads(stream.readline()).get('inference',{})
+    mask_cleanup=encoding.get('postprocessing')
+    if mask_cleanup is None and encoding.get('input_format')=='native_binary_png.v1':
+        mask_cleanup={}
     source_ids=read_producer_ids(base['predictions_jsonl'])
     components=sorted({o['component_id']:dict(o) for p in base['proposals'] for o in p['contributing_observations']}.values(),key=lambda o:o['component_id'])
     by_camera=defaultdict(list)
@@ -178,7 +183,7 @@ def run(base_review,output_root,policy=None,workers=8):
     path=output_root/'prediction_surface_proposal_cells.npz';digest=atomic_write_npz(path,cells=np.concatenate(proposal_parts) if proposal_parts else np.empty(0,CELL_DTYPE),proposal_offsets=np.array(offsets,np.uint64))
     refined={**base,'run_root':str(output_root.resolve()),'surface_cells_file':str(path.resolve()),'surface_cells_sha256':digest,'proposals':proposals,
         'summary':{**base['summary'],'proposal_count':len(proposals),'source_component_count':sum(len(p['contributing_observations']) for p in proposals)},
-        'refinement':dict(identity=identity,policy=policy,implementation=implementation,base_review=str(base_review),removed_components=removed,
+        'refinement':dict(identity=identity,policy=policy,mask_cleanup=mask_cleanup,implementation=implementation,base_review=str(base_review),removed_components=removed,
             raw_components=len(components),support_summary=support_summary,geometry='visible native pixel footprints clipped to original mesh faces',gt_used=False)}
     atomic_write_json(dest,refined);atomic_write_json(complete,dict(identity=identity,status='complete',review=str(dest),proposals=len(proposals),removed_components=removed,policy=policy))
     progress('complete',proposals=len(proposals),removed_components=removed)
