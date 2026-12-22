@@ -16,7 +16,7 @@ On Windows, install 64-bit Python 3.12. Download and extract all parts of one br
 
 Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. The BR-05 workflow packages your own masks for 2D and projects them onto the bridge mesh for 3D scoring. [Rebuild the paper projections](docs/reproduction.md) · [Prepare a BR-05 benchmark submission](docs/benchmark.md)
 
-For BR-05 submissions, the benchmark launcher accepts `--bridge` and `--masks` paths and prompts for missing folders. Add `--ui` to follow the job in the local viewer. See the [submission commands](docs/benchmark.md#3d-zip).
+For BR-05 submissions, use the same PNG folder, PNG ZIP or 2D submission ZIP for projection. Both tracks count omitted views as empty. Use `--prompt` to paste paths, `--ui` for live progress and `--resume JOB_ID` to re-export a completed run. See the [submission commands](docs/benchmark.md#3d-zip).
 
 ## Citation and license
 

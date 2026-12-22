@@ -2,17 +2,21 @@
 
 import argparse
 import base64
+from contextlib import contextmanager, ExitStack
 from hashlib import sha256
 from io import BytesIO
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from shutil import copyfileobj
+import sys
 from tempfile import TemporaryDirectory
 import zlib
+from zipfile import Path as ZipPath
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 MAX_UPLOAD_BYTES = 32 * 2**20
+RUNS_COMMENT = b"ubid-er-3d.surface-runs.v1"
 
 
 def encode_coco_rle(mask):
@@ -37,6 +41,45 @@ def encode_coco_rle(mask):
     return {"size": list(mask.shape), "counts": "".join(encoded)}
 
 
+def mask_folder(source):
+    """Allow a masks directory, Prediction directory, or the workspace itself."""
+    if source.is_dir():
+        for nested in (source / "masks", source / "Prediction" / "masks"):
+            if nested.is_dir() and not any(p.suffix.casefold() == ".png" for p in source.iterdir()):
+                return nested
+    return source
+
+
+@contextmanager
+def png_files(source, names):
+    """Read only known PNGs. Never extract paths supplied by a ZIP."""
+    supplied = {}
+    source = mask_folder(source)
+    with ExitStack() as stack:
+        if source.is_dir():
+            paths = [p for p in source.iterdir() if p.is_file() and p.suffix.casefold() == ".png"]
+        else:
+            archive = stack.enter_context(ZipFile(source))
+            paths = []
+            for entry in archive.infolist():
+                if entry.is_dir() or not entry.filename.casefold().endswith(".png"):
+                    continue
+                if entry.file_size > 64 * 2**20 or entry.flag_bits & 1:
+                    raise ValueError("Use unencrypted mask PNGs of at most 64 MiB each.")
+                paths.append(ZipPath(archive, entry.filename))
+            if not paths:
+                raise ValueError("This ZIP contains no PNG masks. If it is a 2D submission, use it directly.")
+        for path in paths:
+            stem = PureWindowsPath(path.name).stem
+            key = stem.casefold()
+            if key in supplied:
+                raise ValueError(f"Duplicate PNG masks for {stem}.")
+            supplied[key] = path
+        extras = supplied.keys() - names.keys()
+        if extras:
+            raise ValueError(f"Found {len(extras)} PNGs outside the frame list, including {min(extras)}.png.")
+        yield supplied
+
 def pack(frame_list, mask_directory, output, *, expected_hashes=None):
     """Package the supplied raw PNGs. Omitted frames are scored as background."""
     import numpy as np
@@ -51,51 +94,45 @@ def pack(frame_list, mask_directory, output, *, expected_hashes=None):
                                        for name in names.values()):
         raise ValueError("The frame list has invalid or duplicate frame IDs.")
 
-    supplied = {}
-    for path in mask_directory.iterdir():
-        if path.suffix.casefold() != ".png" or not path.is_file():
-            continue
-        key = path.stem.casefold()
-        if key in supplied:
-            raise ValueError(f"Duplicate PNG masks for {path.stem}.")
-        supplied[key] = path
-    extras = supplied.keys() - names.keys()
-    if extras:
-        raise ValueError(f"The mask folder contains {len(extras)} PNGs outside the frame list.")
-    if expected_hashes is not None and (expected_hashes.keys() != names.keys() or supplied.keys() != names.keys()):
-        raise ValueError("Keep the complete original PNG masks from the saved projection run together.")
+    if output.resolve() == mask_directory.resolve():
+        raise ValueError("Choose a different output path from the mask ZIP.")
+    with png_files(mask_directory, names) as supplied:
+        if expected_hashes is not None and (expected_hashes.keys() != names.keys() or supplied.keys() != names.keys()):
+            raise ValueError("Keep the complete original PNG masks from the saved projection run together.")
 
-    with TemporaryDirectory(dir=output.parent) as temp:
-        candidate = Path(temp) / "submission.zip"
-        with ZipFile(candidate, "w") as archive:
-            archive.writestr(ZipInfo("manifest.json"), json.dumps(manifest, separators=(",", ":")))
-            info = ZipInfo("predictions.jsonl")
-            info.compress_type = ZIP_DEFLATED
-            with archive.open(info, "w") as predictions:
-                for frame in frames:
-                    name = frame["frame_id"]
-                    key = name.casefold()
-                    if key not in supplied:
-                        continue
-                    data = supplied[key].read_bytes()
-                    if expected_hashes is not None and sha256(data).hexdigest() != expected_hashes[key]:
-                        raise ValueError(f"{name}.png changed since projection. Restore it or start a new projection run.")
-                    height, width = frame["size"]
-                    with Image.open(BytesIO(data)) as png:
-                        if png.format != "PNG" or png.size != (width, height):
-                            raise ValueError(f"{name}.png must be a {width} × {height} PNG.")
-                        values = np.asarray(png)
-                    if values.ndim != 2:
-                        raise ValueError(f"{name}.png must be a single-channel prediction mask.")
-                    if values.dtype != np.bool_:
-                        foreground = int(values.max())
-                        if foreground not in (0, 1, 255) or np.any((values != 0) & (values != foreground)):
-                            raise ValueError(f"{name}.png must be binary. The benchmark reference supplies ignore regions.")
-                        values = values != 0
-                    row = {"frame_id": name, "segmentation": encode_coco_rle(values)}
-                    predictions.write((json.dumps(row, separators=(",", ":")) + "\n").encode("utf-8"))
-        candidate.replace(output)
-    return len(supplied)
+        with TemporaryDirectory(dir=output.parent) as temp:
+            candidate = Path(temp) / "submission.zip"
+            with ZipFile(candidate, "w") as archive:
+                archive.writestr(ZipInfo("manifest.json"), json.dumps(manifest, separators=(",", ":")))
+                info = ZipInfo("predictions.jsonl")
+                info.compress_type = ZIP_DEFLATED
+                with archive.open(info, "w") as predictions:
+                    for frame in frames:
+                        name = frame["frame_id"]
+                        key = name.casefold()
+                        if key not in supplied:
+                            continue
+                        data = supplied[key].read_bytes()
+                        if expected_hashes is not None and sha256(data).hexdigest() != expected_hashes[key]:
+                            raise ValueError(f"{name}.png changed since projection. Restore it or start a new projection run.")
+                        height, width = frame["size"]
+                        with Image.open(BytesIO(data)) as png:
+                            if png.format != "PNG" or png.size != (width, height):
+                                raise ValueError(f"{name}.png must be a {width} × {height} PNG.")
+                            values = np.asarray(png)
+                        if values.ndim != 2:
+                            raise ValueError(f"{name}.png must be a single-channel prediction mask.")
+                        if values.dtype != np.bool_:
+                            foreground = int(values.max())
+                            if foreground not in (0, 1, 255) or np.any((values != 0) & (values != foreground)):
+                                raise ValueError(f"{name}.png must be binary. The benchmark reference supplies ignore regions.")
+                            values = values != 0
+                        row = {"frame_id": name, "segmentation": encode_coco_rle(values)}
+                        predictions.write((json.dumps(row, separators=(",", ":")) + "\n").encode("utf-8"))
+            if candidate.stat().st_size > MAX_UPLOAD_BYTES:
+                raise ValueError("The 2D ZIP exceeds the 32 MiB upload limit.")
+            candidate.replace(output)
+        return len(supplied)
 
 
 def _check_archive(path, data_member, **expected_manifest):
@@ -122,6 +159,9 @@ def bundle(image, surface, output):
     with TemporaryDirectory(dir=output.parent) as temp:
         candidate = Path(temp) / "combined.zip"
         with ZipFile(candidate, "w") as archive:
+            with ZipFile(surface) as surface_archive:
+                if surface_archive.comment == RUNS_COMMENT:
+                    archive.comment = RUNS_COMMENT
             for path, name in ((image, "br05-2d.zip"), (surface, "br05-3d.zip")):
                 with path.open("rb") as source, archive.open(ZipInfo(name), "w") as destination:
                     copyfileobj(source, destination)
@@ -139,12 +179,12 @@ def embedded_frames():
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
-        usage="%(prog)s [frames.json] masks output.zip [--3d-zip ZIP]\n"
+        usage="%(prog)s [[frames.json] masks output.zip] [--3d-zip ZIP]\n"
               "       %(prog)s --write-frames JSON",
         epilog="Example: python pack-br05-2d.py Prediction/masks br05-2d.zip",
     )
     parser.add_argument("paths", nargs="*", type=Path, metavar="PATH",
-                        help="Folder of <frame_id>.png masks and output ZIP. "
+                        help="Folder or ZIP of <frame_id>.png masks and output ZIP. "
                              "An optional frame list JSON before these paths overrides the built-in BR-05 list.")
     parser.add_argument("--write-frames", type=Path, metavar="JSON",
                         help="Save the built-in list of frame IDs and image sizes to a new JSON file and exit")
@@ -162,10 +202,17 @@ def main():
         print(f"Saved the BR-05 frame list to {args.write_frames}.")
         return
 
+    if not args.paths and sys.stdin and sys.stdin.isatty():
+        default = Path("Prediction/masks")
+        choice = input("Paste a mask folder or PNG ZIP path [Prediction/masks]: ").strip()
+        source = Path(choice.strip("'\"")).expanduser() if choice else default
+        args.paths = [source, Path("br05-2d.zip")]
     if len(args.paths) not in (2, 3):
-        parser.error("Provide the mask directory and output ZIP.")
+        parser.error("Provide a mask folder or PNG ZIP and an output ZIP.")
     frames = args.paths[0] if len(args.paths) == 3 else None
     masks, output = args.paths[-2:]
+    if masks.resolve() == output.resolve():
+        parser.error("Choose an output path separate from your mask ZIP.")
     try:
         if args.surface:
             with TemporaryDirectory(dir=output.parent) as temp:
@@ -176,7 +223,7 @@ def main():
             count = pack(frames, masks, output)
     except (OSError, KeyError, TypeError, ValueError, BadZipFile) as error:
         parser.exit(1, f"Could not package predictions: {error}\n")
-    print(f"Packaged {count:,} masks in {output}. Omitted 2D frames are scored as no detections.")
+    print(f"Packaged {count:,} masks in {output}. Omitted frames count as empty in both tracks.")
 
 
 # Regenerate from the public br05-frames.json (LF line endings) with:

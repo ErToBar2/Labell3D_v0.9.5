@@ -109,7 +109,8 @@ def main(argv=None):
     workflow = commands.add_parser('benchmark-project', help='Project BR-05 PNGs and export the combined 2D and 3D scoring ZIP')
     workflow.add_argument('--workspace', type=Path, default=Path.cwd(), help='Workspace for inputs and outputs (default: current folder)')
     workflow.add_argument('--bridge', type=Path, metavar='DIR', help='Extracted BR-05 folder (default: WORKSPACE/BR-05)')
-    workflow.add_argument('--masks', type=Path, metavar='DIR', help='Folder of PNGs (default: WORKSPACE/Prediction/masks)')
+    workflow.add_argument('--masks', type=Path, metavar='PATH', help='PNG folder, PNG ZIP or BR-05 2D submission ZIP')
+    workflow.add_argument('--prompt', action='store_true', help='Confirm the dataset and mask paths before projection')
     workflow.add_argument('--ui', action='store_true', help='Open a read-only Labell3D monitor in the browser')
     workflow.add_argument('--resume', metavar='JOB', help='Resume the named BR-05 benchmark job')
     workflow.add_argument('--surface-only', action='store_true', help='Export only the 3D scoring ZIP')
@@ -160,7 +161,7 @@ def main(argv=None):
                 return project_submission(
                     args.workspace, args.resume, progress.wait, surface_only=args.surface_only,
                     paper_mask_cleanup=args.paper_mask_cleanup, surface_consensus=args.surface_consensus,
-                    bridge=args.bridge, masks=args.masks,
+                    bridge=args.bridge, masks=args.masks, prompt=args.prompt,
                 )
         if args.command == 'benchmark-bundle':
             from .benchmark_submission import bundle

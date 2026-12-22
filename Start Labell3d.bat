@@ -4,6 +4,9 @@ set "PYTHONDONTWRITEBYTECODE=1"
 set "LABELL3D_ENTRY=viewer"
 if /I "%~1"=="benchmark-project" set "LABELL3D_ENTRY="
 if /I "%~1"=="benchmark-bundle" set "LABELL3D_ENTRY="
+if /I "%~1"=="benchmark-export" set "LABELL3D_ENTRY="
+if /I "%~1"=="benchmark-pack" set "LABELL3D_ENTRY="
+if /I "%~1"=="benchmark-score" set "LABELL3D_ENTRY="
 if /I "%~1"=="benchmark-project" (
   echo.
   echo   Labell3D 0.9.5   /   BR-05 surface benchmark
@@ -49,7 +52,7 @@ if /I "%~1"=="benchmark-project" exit /b 1
 if not defined LABELL3D_NO_PAUSE pause
 exit /b 1
 :failed
-if /I "%~1"=="benchmark-project" exit /b 1
+if not defined LABELL3D_ENTRY exit /b 1
 echo Labell3d could not start. Read the message above and see README.md.
 if not defined LABELL3D_NO_PAUSE pause
 exit /b 1

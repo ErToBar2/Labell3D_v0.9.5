@@ -11,6 +11,8 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 import numpy as np
 import shapely
 
+from . import benchmark_runs
+from .benchmark_submission import RUNS_COMMENT
 from .runtime import bootstrap
 from .prediction_viewer.geometry import cell_uv, read_shapes
 from .prediction_viewer.scoring import instance_matches, metrics, packed
@@ -32,6 +34,7 @@ MANIFEST = {
     "nominal_cell_edge_m": 0.005,
 }
 MAX_ARCHIVE_BYTES = 128 * 1024**2
+MAX_UPLOAD_BYTES = 32 * 1024**2
 MAX_CELL_ROWS = 24_000_000
 MAX_GROUPS = 20_000
 CELL_DTYPE = np.dtype([
@@ -132,12 +135,9 @@ def write_submission(cells, destination, *, expected_sha256=None, projection_fil
     cells, destination = Path(cells), Path(destination)
     if cells.resolve() == destination.resolve():
         raise ValueError("Choose a submission output separate from the input cell archive.")
-    if cells.stat().st_size > MAX_ARCHIVE_BYTES - 4096:
-        raise ValueError("Surface cell file exceeds the benchmark upload limit.")
-    payload = cells.read_bytes()
-    if expected_sha256 is not None and hashlib.sha256(payload).hexdigest() != expected_sha256:
+    if expected_sha256 is not None and file_digest(cells) != expected_sha256:
         raise ValueError("Saved surface cells differ from the prediction review.")
-    _read_cells(io.BytesIO(payload))
+    payload = _read_cells(cells, exporting=True)
     manifest = dict(MANIFEST)
     if projection_filters is not None:
         manifest["projection_filters"] = _projection_filters(projection_filters)
@@ -145,12 +145,18 @@ def write_submission(cells, destination, *, expected_sha256=None, projection_fil
         temporary = Path(stream.name)
     try:
         with ZipFile(temporary, "w", compression=ZIP_STORED) as bundle:
+            with ZipFile(io.BytesIO(payload)) as data_archive:
+                if sorted(data_archive.namelist()) == benchmark_runs.RUN_MEMBERS:
+                    bundle.comment = RUNS_COMMENT
             manifest_bytes = json.dumps(manifest, sort_keys=True).encode("utf-8")
             for name, data in (("manifest.json", manifest_bytes), ("surface_cells.npz", payload)):
                 entry = ZipInfo(name)
                 entry.create_system = 3
                 entry.external_attr = 0o600 << 16
                 bundle.writestr(entry, data)
+        if temporary.stat().st_size > MAX_UPLOAD_BYTES:
+            raise ValueError("Even lossless compression exceeds 32 MiB. The saved projection is intact. "
+                             "Keep this job for local scoring or re-export.")
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
@@ -242,23 +248,29 @@ def _check_reference_groups(reference_data):
         raise ValueError("Scoring polygons differ from the frozen BR-05 paper reference.")
 
 
-def _read_array(bundle, name, dtype, limit):
+def _array_header(stream, entry, dtype, limit):
     """Validate the numeric NPY header against the ZIP entry before allocating."""
-    entry = bundle.getinfo(name)
-    dtype = np.dtype(dtype)
+    name = entry.filename
     if entry.file_size > limit * dtype.itemsize + 4096:
         raise ValueError(f"{name} exceeds its size limit.")
+    if np.lib.format.read_magic(stream) != (1, 0):
+        raise ValueError(f"{name} requires the NumPy 1.0 array format.")
+    shape, fortran_order, actual_dtype = np.lib.format.read_array_header_1_0(
+        stream, max_header_size=4096,
+    )
+    if (len(shape) != 1 or fortran_order or actual_dtype != dtype
+            or not 0 <= shape[0] <= limit
+            or entry.file_size - stream.tell() != shape[0] * dtype.itemsize):
+        raise ValueError(f"Invalid array header for {name}.")
+    return shape[0]
+
+
+def _read_array(bundle, name, dtype, limit):
+    entry = bundle.getinfo(name)
+    dtype = np.dtype(dtype)
     with bundle.open(entry) as stream:
-        if np.lib.format.read_magic(stream) != (1, 0):
-            raise ValueError(f"{name} requires the NumPy 1.0 array format.")
-        shape, fortran_order, actual_dtype = np.lib.format.read_array_header_1_0(
-            stream, max_header_size=4096,
-        )
-        if (len(shape) != 1 or fortran_order or actual_dtype != dtype
-                or not 0 <= shape[0] <= limit
-                or entry.file_size - stream.tell() != shape[0] * dtype.itemsize):
-            raise ValueError(f"Invalid array header for {name}.")
-        return np.frombuffer(stream.read(), dtype=dtype)
+        count = _array_header(stream, entry, dtype, limit)
+        return np.frombuffer(stream.read(), dtype=dtype, count=count)
 
 
 def _load_submission(path):
@@ -275,17 +287,33 @@ def _load_submission(path):
         return cells, offsets, filters
 
 
-def _read_cells(payload):
+def _read_cells(payload, *, exporting=False):
     with ZipFile(payload) as archive:
-        if sorted(archive.namelist()) != ["cells.npy", "proposal_offsets.npy"]:
+        members = sorted(archive.namelist())
+        if members not in (["cells.npy", "proposal_offsets.npy"], benchmark_runs.RUN_MEMBERS):
             raise ValueError("Expected cell and proposal-offset arrays.")
         _check_zip_methods(archive)
-        cells = _read_array(archive, "cells.npy", CELL_DTYPE, MAX_CELL_ROWS)
         offsets = _read_array(archive, "proposal_offsets.npy", "<u8", MAX_GROUPS + 1)
-    if (not len(offsets) or offsets[0] != 0 or offsets[-1] != len(cells)
-            or np.any(offsets[1:] <= offsets[:-1])):
-        raise ValueError("Invalid prediction group offsets.")
-    return cells, offsets
+        if not len(offsets) or offsets[0] != 0 or np.any(offsets[1:] <= offsets[:-1]):
+            raise ValueError("Invalid prediction group offsets.")
+        if members == benchmark_runs.RUN_MEMBERS:
+            cells = benchmark_runs.read(archive, offsets, _read_array)
+        elif exporting:
+            count = int(offsets[-1])
+            with archive.open("cells.npy") as stream:
+                size = _array_header(stream, archive.getinfo("cells.npy"), CELL_DTYPE,
+                                     benchmark_runs.MAX_SOURCE_ROWS)
+                if size != count:
+                    raise ValueError("Invalid prediction group offsets.")
+                if count > MAX_CELL_ROWS or payload.stat().st_size > MAX_UPLOAD_BYTES - 4096:
+                    print(f"Compressing {count:,} surface cells without changing predictions...", flush=True)
+                    return benchmark_runs.encode(stream, count, CELL_DTYPE, offsets)
+            return payload.read_bytes()
+        else:
+            cells = _read_array(archive, "cells.npy", CELL_DTYPE, MAX_CELL_ROWS)
+        if offsets[-1] != len(cells):
+            raise ValueError("Invalid prediction group offsets.")
+    return (cells, offsets) if not exporting else payload.read_bytes()
 
 
 def _check_zip_methods(bundle):
@@ -313,10 +341,7 @@ def _reference(path):
     return resolution, areas, groups
 
 
-def score_submission(submission, reference):
-    """Use exact reference polygons and area-weighted predicted cells as in the paper."""
-    cells, offsets, filters = _load_submission(submission)
-    resolution, face_areas, groups = _reference(reference)
+def _prepare_cells(cells, offsets, resolution, face_areas):
     faces = cells["face_id"]
     if (np.any(faces >= len(resolution)) or np.any(cells["orientation"] > 1)
             or np.any(cells["resolution"] != resolution[faces])
@@ -339,26 +364,52 @@ def score_submission(submission, reference):
     prediction_areas = np.bincount(owners, weights=weights, minlength=len(offsets) - 1)
     prediction_area = float(weights[unique].sum())
     del weights
+    def overlap_cells(face, polygon, scale, pairs):
+        lo, hi = np.searchsorted(face_ids, np.array([face, face + 1], dtype=face_ids.dtype))
+        total = 0.0
+        for begin in range(lo, hi, 50_000):
+            end = min(begin + 50_000, hi)
+            polygons = shapely.polygons(cell_uv(sorted_cells[begin:end]))
+            partial = shapely.area(shapely.intersection(polygon, polygons)) * scale
+            total += float(partial[unique[begin:end]].sum())
+            if pairs is not None:
+                np.add.at(pairs, owners[begin:end], partial)
+        return total
+
+    return prediction_area, prediction_areas, overlap_cells
+
+
+def score_submission(submission, reference, *, progress=None):
+    """Use exact reference polygons and area-weighted predicted cells as in the paper."""
+    cells, offsets, filters = _load_submission(submission)
+    resolution, face_areas, groups = _reference(reference)
+    if isinstance(cells, benchmark_runs.Runs):
+        prediction_area, prediction_areas, overlap_cells = benchmark_runs.prepare(
+            cells, offsets, resolution, face_areas, CELL_DTYPE, cell_uv)
+    else:
+        prediction_area, prediction_areas, overlap_cells = _prepare_cells(cells, offsets, resolution, face_areas)
+    del cells
     union_faces = defaultdict(list)
     for group in groups:
         for face, polygon in group.items():
             union_faces[face].append(polygon)
     reference_union = {face: shapely.union_all(polygons) for face, polygons in union_faces.items()}
+    completed = 0
+    total_faces = len(reference_union) + sum(len(group) for group in groups)
+    if progress:
+        progress(0, total_faces)
 
     def overlap(shapes, by_prediction=False):
+        nonlocal completed
         area, total = 0.0, 0.0
         pairs = np.zeros(len(prediction_areas)) if by_prediction else None
         for face, polygon in shapes.items():
             scale = 2 * face_areas[face]
             area += polygon.area * scale
-            lo, hi = np.searchsorted(face_ids, np.array([face, face + 1], dtype=face_ids.dtype))
-            for begin in range(lo, hi, 50_000):
-                end = min(begin + 50_000, hi)
-                polygons = shapely.polygons(cell_uv(sorted_cells[begin:end]))
-                partial = shapely.area(shapely.intersection(polygon, polygons)) * scale
-                total += float(partial[unique[begin:end]].sum())
-                if by_prediction:
-                    np.add.at(pairs, owners[begin:end], partial)
+            total += overlap_cells(face, polygon, scale, pairs)
+            completed += 1
+            if progress and 100 * completed // total_faces > 100 * (completed - 1) // total_faces:
+                progress(completed, total_faces)
         return area, total, pairs
 
     gt_area, tp, _ = overlap(reference_union)

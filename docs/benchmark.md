@@ -1,29 +1,39 @@
 # Submit BR-05 predictions
 
-Save your prediction masks as native-resolution single-channel binary PNGs. Use the original photograph stems and 0 for background, with 1 or 255 for rebar. Stitch tiled outputs onto the original pixel grid. The 2D scorer treats omitted frames as empty. The 3D projection requires all 2,329 registered frames, including blank PNGs.
+Use the same native-resolution, single-channel PNGs for both tracks. Keep the photograph stems and use 0 for background and 1 or 255 for rebar. Stitch tiled outputs onto the original pixel grid. **Omit images with no detections.** Both tracks treat them as empty. Keep your files in a folder or a ZIP wherever you prefer.
 
 ## 2D ZIP
 
-Download the [2D packer](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/pack-br05-2d.py) into your workspace. It includes the BR-05 frame list. Open PowerShell in that folder and run with Python 3.12, NumPy and Pillow.
+Download the [2D packer](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/pack-br05-2d.py?v=br05-5) into your workspace. It includes the BR-05 frame list. In File Explorer, open the workspace, type `powershell` in the address bar and press Enter. Use Python 3.12.
 
 ```powershell
-python pack-br05-2d.py Prediction/masks br05-2d.zip
+python -m pip install numpy Pillow
+python pack-br05-2d.py
 ```
+
+Paste the PNG folder or ZIP path. Press Enter to use `Prediction\masks`. The output is `br05-2d.zip`. For scripts, use `python pack-br05-2d.py "path to masks or ZIP" br05-2d.zip`.
 
 ## 3D ZIP
 
-On the [dataset page](https://doi.org/10.48804/V7O2ED), choose **Change View → Tree**, open **BR-05** and download both ZIPs. Extract the two parts together so that one `BR-05` folder contains the numbered subfolders. If you already have the data, leave it in place.
+On the [dataset page](https://doi.org/10.48804/V7O2ED), choose **Change View → Tree → BR-05** and download both ZIPs. Extract the two parts together so that one `BR-05` folder contains the numbered subfolders. If you already have the data, leave it in place.
 
-Extract the [Labell3D benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip) into your workspace. Open PowerShell in the folder containing `Standalone` and `Prediction`. You need 64-bit Python 3.12, OpenGL 4.3 and internet access for the first setup.
+Extract the [Labell3D benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-5) anywhere. Open PowerShell in your workspace. You need 64-bit Python 3.12, OpenGL 4.3 and internet access for the first setup.
 
 ```powershell
-& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --surface-only
+& {
+  $app = ".\Standalone\Labell3D-0.9.5"
+  while (!(Test-Path -LiteralPath "$app\Start Labell3d.bat" -PathType Leaf)) {
+    $app = (Read-Host "Paste the Labell3D-0.9.5 folder").Trim().Trim('"')
+    if (!$app) { return }
+  }
+  & "$app\Start Labell3d.bat" benchmark-project --workspace "$PWD" --prompt --surface-only --ui
+}
 ```
 
-If Labell3D cannot find `BR-05` or `Prediction\masks`, it asks you to paste the missing folder path. You can also supply both paths directly. Replace the example paths with your own.
+Confirm or paste the paths when asked. For masks, use the same `br05-2d.zip` from step 2, the original PNG ZIP or a folder of PNGs. Labell3D prepares any missing views in a separate workspace folder and leaves your inputs untouched. The command also works with explicit paths.
 
 ```powershell
-& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --bridge "E:\Data\BR-05" --masks "E:\Predictions\masks" --surface-only --ui
+& "C:\Tools\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --bridge "E:\Data\BR-05" --masks "E:\Predictions\br05-2d.zip" --surface-only --ui
 ```
 
 The optional `--ui` opens a read-only Labell3D viewer on this computer while the job runs. You can close the tab at any time. Keep PowerShell open until it prints the ZIP path. The progress bar shows projection milestones. When a stage reports item counts, the separate percentage measures that stage only.
@@ -32,7 +42,9 @@ The optional `--ui` opens a read-only Labell3D viewer on this computer while the
 
 The command writes `BR-05-benchmark-submission.zip` in the completed job folder and prints its path. New runs preserve the supplied masks and all geometrically supported cells by default, including single-view cells. `--paper-mask-cleanup` and `--surface-consensus` opt into the original paper settings independently. Consensus requires two calibrated views. If supplied region scores match the masks, it can also retain a single view with at least 512 region pixels and mean confidence of 0.90 or higher. Exported `manifest.json` records the effective filters as `projection_filters`.
 
-To resume a run, repeat the command with the same paths and add `--resume JOB`. Replace `JOB` with the job ID printed in PowerShell. Labell3D reuses the saved settings. The viewer can inspect and export a completed run. Reviewer sliders apply to the displayed result.
+To resume a run, add `--resume JOB_ID` after `--ui` in the same workspace. Use the job folder name printed in PowerShell. A completed job reuses its saved results and skips projection. With `--surface-only`, re-exporting a completed run also works without the source images and masks. Keep the workspace until the ZIP is ready.
+
+Large runs automatically use lossless compression. The scorer must support compact surface runs. A ZIP can contain up to 20,000 groups and must fit the 32 MiB upload limit. Labell3D preserves the saved job if export cannot fit. Remove `--surface-only` to create both 2D and 3D submissions and a combined ZIP when it fits.
 
 ## Upload
 
@@ -44,7 +56,7 @@ The UBID-ER-3D paper benchmark compares exposed-rebar predictions on BR-05 with 
 
 ## Project masks from your model
 
-Export one full-resolution binary PNG per registered camera, named after its camera ID (for example, `panel-1.png`). Include an all-background PNG for every negative view. Save masks as single-channel 1-bit or 8-bit PNGs, using 0 for background and either 1 or 255 for foreground. The mask must use the same pixel coordinates as the registered photograph.
+Use `benchmark-project` above for sparse masks or ZIPs. The separate general-purpose `process` command below takes a complete native-resolution PNG folder for its working project.
 
 In a local working project, choose **Process → Source labels → External prediction masks** and enter the mask folder. From the command line use the following command.
 
@@ -78,7 +90,7 @@ Use the original triangle order and vertex order of the BR-05 mesh. For each tri
 | `cells` | One-dimensional structured NumPy array with fields `face_id <u4`, `u <u4`, `v <u4`, `orientation u1`, `resolution <u4`, in that order. Face and cell indices start at zero. `orientation` is 0 or 1. Each row satisfies `resolution == n` and `u + v + orientation < n`. |
 | `proposal_offsets` | One-dimensional `<u8` array with one start offset per predicted instance and a final offset equal to the number of cells. Cells within each group must be unique. For zero predictions, submit zero cells and offsets `[0]`. |
 
-Save the arrays with `numpy.savez_compressed` and package them with the following command. Any segmentation method can supply these arrays. The scorer uses NumPy, Shapely and SciPy on the CPU.
+Sort each group by `(face_id, u, v, orientation)` for compact export. Save the arrays with `numpy.savez_compressed` and package them with the following command. Any segmentation method can supply these arrays. The scorer uses NumPy, Shapely and SciPy on the CPU.
 
 ```sh
 labell3d benchmark-pack --cells my_cells.npz --output submission.zip
