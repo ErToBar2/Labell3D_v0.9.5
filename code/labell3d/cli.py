@@ -107,7 +107,10 @@ def main(argv=None):
     snapshot.add_argument('--job', required=True)
     snapshot.add_argument('--portable', metavar='DIRECTORY', help='First copy the working project and its linked assets to an empty folder')
     workflow = commands.add_parser('benchmark-project', help='Project BR-05 PNGs and export the combined 2D and 3D scoring ZIP')
-    workflow.add_argument('--workspace', type=Path, default=Path.cwd(), help='Folder containing BR-05 and Prediction')
+    workflow.add_argument('--workspace', type=Path, default=Path.cwd(), help='Workspace for inputs and outputs (default: current folder)')
+    workflow.add_argument('--bridge', type=Path, metavar='DIR', help='Extracted BR-05 folder (default: WORKSPACE/BR-05)')
+    workflow.add_argument('--masks', type=Path, metavar='DIR', help='Folder of PNGs (default: WORKSPACE/Prediction/masks)')
+    workflow.add_argument('--ui', action='store_true', help='Open a read-only Labell3D monitor in the browser')
     workflow.add_argument('--resume', metavar='JOB', help='Resume the named BR-05 benchmark job')
     workflow.add_argument('--surface-only', action='store_true', help='Export only the 3D scoring ZIP')
     workflow.add_argument('--paper-mask-cleanup', action='store_true', help='Apply the paper’s small-region and hole-filling rules')
@@ -148,13 +151,17 @@ def main(argv=None):
         if args.command == 'doctor':
             return doctor(not args.no_gpu)
         if args.command == 'benchmark-project':
+            print('BR-05  |  Loading Labell3D 0.9.5...', flush=True)
             from .benchmark_project import project_submission
+            from .benchmark_progress import BenchmarkProgress
             if args.resume and (args.paper_mask_cleanup or args.surface_consensus):
                 raise ValueError('Resume uses the saved filters. Start a new projection to change them.')
-            return project_submission(
-                args.workspace, args.resume, wait_for_job, surface_only=args.surface_only,
-                paper_mask_cleanup=args.paper_mask_cleanup, surface_consensus=args.surface_consensus,
-            )
+            with BenchmarkProgress(args.ui) as progress:
+                return project_submission(
+                    args.workspace, args.resume, progress.wait, surface_only=args.surface_only,
+                    paper_mask_cleanup=args.paper_mask_cleanup, surface_consensus=args.surface_consensus,
+                    bridge=args.bridge, masks=args.masks,
+                )
         if args.command == 'benchmark-bundle':
             from .benchmark_submission import bundle
             print(bundle(args.image_zip, args.surface_zip, args.output))

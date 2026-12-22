@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BR-05 projection · Labell3D</title>
+<link rel="icon" href="assets/labell3d.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#eef4f7;color:#123754;font:15px/1.45 system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid #cbdbe5;display:flex;gap:2rem;padding:1rem 2rem;align-items:center}
+.brand{display:flex;align-items:center;gap:.75rem}
+h1,p{margin:0}
+h1{font-size:1.15rem;letter-spacing:-.03em}
+small{font-size:.78rem;color:#406580}
+.status{flex:1;min-width:0}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+strong{font-weight:600;overflow-wrap:anywhere}
+progress{display:block;width:100%;margin:.5rem 0;height:.5rem;border:0;border-radius:4px;overflow:hidden;background:#e2ecf2;accent-color:#0579ad}
+progress::-webkit-progress-bar{background:#e2ecf2}
+progress::-webkit-progress-value{background:#0579ad;transition:width .25s}
+#percent,#elapsed{font-variant-numeric:tabular-nums;white-space:nowrap}
+#detail{overflow-wrap:anywhere}
+#job{text-align:right}
+iframe{flex:1;width:100%;min-height:640px;border:0}
+body.finished header{margin:auto;flex-wrap:wrap;width:min(100%,52rem);border-radius:8px;box-shadow:0 6px 24px #12375412}
+body.finished #job{text-align:left}
+body.finished .status{min-width:min(100%,22rem)}
+@media(max-width:850px){header{flex-wrap:wrap;gap:.75rem;padding:1rem}.status{order:3;flex:0 0 100%}#job{margin-left:auto}}
+@media(max-width:520px){#job{margin:0;text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img width="40" height="40" src="assets/labell3d.svg" alt="">
+    <div><h1>BR-05 projection</h1><small>Labell3D 0.9.5 · Read-only</small></div>
+  </div>
+  <div class="status">
+    <div class="row"><strong role="status" id="stage">Connecting to the projection job…</strong><strong id="percent"></strong></div>
+    <progress max="100" aria-label="Projection progress"></progress>
+    <div class="row"><small id="detail">Keep PowerShell open while the job runs.</small><small id="elapsed"></small></div>
+  </div>
+  <div id="job"><small>Job <span id="identifier"></span></small><p>Closing this tab leaves the job running.</p></div>
+</header>
+<iframe title="Labell3D bridge viewer"></iframe>
+<script>
+const byId=id=>document.getElementById(id);
+// Limit the embedded workspace to navigation while the command owns this project.
+const viewer=document.querySelector('iframe');
+viewer.addEventListener('load',()=>{
+  const doc=viewer.contentDocument;
+  const style=doc.createElement('style');
+  style.textContent=`
+    .brandbar,.toolbar,.projectline,.classbar,.damage-toolbar,.review-strip,.released-actions,
+    .edit-tools,.draw-button,.delete-button,#edit-images,#edit-model,.undock,.row-divider,
+    .bottom-panel,#tiles-panel,.split-toggle,footer{display:none!important}
+    #workspace{flex:1!important;min-height:0!important}
+    #model-panel:has(#model-empty:not([hidden])) #texture-status{visibility:hidden}
+    #model-empty .activity{display:block;margin:0;padding:1rem 1.25rem;width:min(85%,22rem);border-radius:8px;
+      background:white;box-shadow:0 6px 24px #12375412;font:500 14px/1.5 system-ui,sans-serif;color:#285370}
+    #model-empty .activity::before{content:'Loading the 3D viewer';display:block;font-size:1rem;font-weight:650;margin-bottom:.5rem}
+    #model-empty .activity div{display:flex;justify-content:space-between;gap:1rem}
+    #model-empty progress{margin:.5rem auto;height:.55rem;width:100%;background:#e2ecf2;accent-color:#0579ad}
+    body{min-height:0!important;height:100dvh!important}
+  `;
+  doc.head.append(style);
+  // Keep the viewer's own mesh-loading progress visible in the empty panel.
+  const empty=doc.getElementById('model-empty');
+  const activity=doc.querySelector('.activity');
+  if(empty && activity)empty.replaceChildren(activity);
+  viewer.contentWindow.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight','Tab','Escape','Enter',' '].includes(event.key))event.stopImmediatePropagation();
+  },true);
+});
+viewer.src='/';
+let failures=0;
+function finish(){
+  document.body.classList.add('finished');
+  document.querySelector('iframe').remove();
+  document.querySelector('#job p').textContent='You can close this tab.';
+}
+async function refresh(){
+  try{
+    const response=await fetch('/api/benchmark-progress',{cache:'no-store'});
+    if(!response.ok)throw Error('Unavailable');
+    const data=await response.json();
+    failures=0;
+    byId('stage').textContent=data.stage;
+    byId('identifier').textContent=data.job;
+    byId('percent').textContent=data.percent+'%';
+    byId('detail').textContent=data.detail||'Keep PowerShell open while the job runs.';
+    document.querySelector('progress').value=data.percent;
+    document.title=data.percent+'% · BR-05 projection · Labell3D';
+    const seconds=data.elapsed;
+    byId('elapsed').textContent=Math.floor(seconds/60)+'m '+seconds%60+'s elapsed';
+    if(!['running','exporting'].includes(data.status)){finish();return;}
+  }catch(error){
+    if(++failures>=3){
+      byId('stage').textContent='Live session ended';
+      byId('detail').textContent='Check PowerShell for the submission ZIP path or further instructions.';
+      finish();
+      return;
+    }
+  }
+  setTimeout(refresh,700);
+}
+refresh();
+</script>
+</body>
+</html>

@@ -16,6 +16,8 @@ On Windows, install 64-bit Python 3.12. Download and extract all parts of one br
 
 Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. The BR-05 workflow packages your own masks for 2D and projects them onto the bridge mesh for 3D scoring. [Rebuild the paper projections](docs/reproduction.md) · [Prepare a BR-05 benchmark submission](docs/benchmark.md)
 
+For BR-05 submissions, the benchmark launcher accepts `--bridge` and `--masks` paths and prompts for missing folders. Add `--ui` to follow the job in the local viewer. See the [submission commands](docs/benchmark.md#3d-zip).
+
 ## Citation and license
 
 Please cite **Erkki T. Bartczak, Maarten Bassier and Maarten Vergauwen**, “UBID-ER-3D: Geometry-Assisted Label Reprojection for Exposed Rebar Segmentation in Comprehensive UAS-assisted Bridge Inspection Imagery,” WACV 2027. [Citation file](CITATION.cff)

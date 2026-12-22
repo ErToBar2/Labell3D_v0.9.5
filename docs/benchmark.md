@@ -4,23 +4,35 @@ Save your prediction masks as native-resolution single-channel binary PNGs. Use 
 
 ## 2D ZIP
 
-Download the frame list and converter from the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark). Run with Python 3.12, NumPy, and Pillow:
+Download the [2D packer](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/pack-br05-2d.py) into your workspace. It includes the BR-05 frame list. Open PowerShell in that folder and run with Python 3.12, NumPy and Pillow.
 
 ```powershell
-py -3.12 pack-br05-2d.py br05-frames.json Prediction/masks br05-2d.zip
+python pack-br05-2d.py Prediction/masks br05-2d.zip
 ```
 
 ## 3D ZIP
 
-Extract both [BR-05 data parts](https://doi.org/10.48804/V7O2ED) and the [benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip) into one workspace. With 64-bit Python 3.12 and OpenGL 4.3, run from that workspace:
+On the [dataset page](https://doi.org/10.48804/V7O2ED), choose **Change View → Tree**, open **BR-05** and download both ZIPs. Extract the two parts together so that one `BR-05` folder contains the numbered subfolders. If you already have the data, leave it in place.
+
+Extract the [Labell3D benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip) into your workspace. Open PowerShell in the folder containing `Standalone` and `Prediction`. You need 64-bit Python 3.12, OpenGL 4.3 and internet access for the first setup.
 
 ```powershell
 & ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --surface-only
 ```
 
+If Labell3D cannot find `BR-05` or `Prediction\masks`, it asks you to paste the missing folder path. You can also supply both paths directly. Replace the example paths with your own.
+
+```powershell
+& ".\Standalone\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --bridge "E:\Data\BR-05" --masks "E:\Predictions\masks" --surface-only --ui
+```
+
+The optional `--ui` opens a read-only Labell3D viewer on this computer while the job runs. You can close the tab at any time. Keep PowerShell open until it prints the ZIP path. The progress bar shows projection milestones. When a stage reports item counts, the separate percentage measures that stage only.
+
+### Files and settings
+
 The command writes `BR-05-benchmark-submission.zip` in the completed job folder and prints its path. New runs preserve the supplied masks and all geometrically supported cells by default, including single-view cells. `--paper-mask-cleanup` and `--surface-consensus` opt into the original paper settings independently. Consensus requires two calibrated views. If supplied region scores match the masks, it can also retain a single view with at least 512 region pixels and mean confidence of 0.90 or higher. Exported `manifest.json` records the effective filters as `projection_filters`.
 
-Use `--resume JOB` to resume a run with its saved settings. The viewer can inspect and export a completed run. Reviewer sliders apply to the displayed result.
+To resume a run, repeat the command with the same paths and add `--resume JOB`. Replace `JOB` with the job ID printed in PowerShell. Labell3D reuses the saved settings. The viewer can inspect and export a completed run. Reviewer sliders apply to the displayed result.
 
 ## Upload
 
