@@ -5,6 +5,7 @@ function calculate(config){
  const state=config.state||0,G=meta.groups,area=rows('groupArea',state),views=rows('groupViews',state),best=rows('groupConfidence',state),mapped=rows('groupMapped',state),angle=rows('groupAngle',state);
  const groups=new Uint8Array(G);let retained=0;
  for(let i=0;i<G;i++){groups[i]=Number(area[i]+1e-12>=(config.minArea||0)&&views[i]>=(config.minViews||1)&&best[i]+1e-7>=(config.minBestConfidence||0)&&mapped[i]+1e-7>=(config.minMapped||0)&&angle[i]+1e-5>=(config.minAngle||0));retained+=groups[i]}
+ for(const i of config.excludedGroups||[]){if(groups[i]){groups[i]=0;retained--}}
  const lo=a.atomOffsets[state],hi=a.atomOffsets[state+1],covered=new Uint8Array(hi-lo);let pa=0,tp=0;
  for(let atom=lo;atom<hi;atom++){for(let k=a.ownerOffsets[atom];k<a.ownerOffsets[atom+1];k++){if(groups[a.ownerGroups[k]]){covered[atom-lo]=1;pa+=a.atomArea[atom];tp+=a.atomTP[atom];break}}}
  const gtTP=new Float64Array(a.gtArea.length);for(let k=a.gtOffsets[state];k<a.gtOffsets[state+1];k++)if(covered[a.gtAtoms[k]-lo])gtTP[a.gtIds[k]]+=a.gtWeights[k];

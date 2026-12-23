@@ -33,7 +33,7 @@
   </header>
 
 <aside id="v3-filter-dock" class="v3-filter-dock" aria-label="Exploratory prediction filters">
-      <div class="v3-dock-body"><h2>Exploratory filters</h2><p class="v3-help">Grey lines and info markers show the settings used for the baseline run. Projection and filter visuals are precomputed.</p>
+      <div class="v3-dock-body"><h2>Prediction filters</h2><p class="v3-help">Grey lines and info markers show the settings used for the baseline run. Projection and filter visuals are precomputed.</p>
       <div id="v3-live-metrics" aria-live="polite"></div><div class="v3-presets"><button id="v3-reset">Used settings</button><button id="v3-protected-preset">High score</button><button id="v3-strict-preset">Multi-view</button><button id="v3-global-preset">Large regions</button></div>
       <details open><summary>Image regions</summary><div id="v3-image-filters"></div></details><details open><summary>3D groups</summary><div id="v3-group-filters"></div></details><details><summary>Additional evidence filters</summary><div id="v3-extra-filters"></div></details>
       <p id="v3-exploration-note" class="v3-help"></p><p class="v3-help"><a href="../analysis/exploration_v3/REPORT.html" target="_blank">Run provenance and geometry contract</a></p></div>
@@ -62,7 +62,17 @@
 
       <section class="current-scope"><strong>Current full-survey run</strong><p>Saved calibrated imagery and prediction surfaces. Reference groups come from the linked fresh label run; prediction-only area is relative to this partial reference.</p></section>
       <label class="candidate-browser">Inspect a 3D prediction<select id="candidate-select"><option value="">Choose a component…</option></select></label>
-      <p id="candidate-inspection" class="current-scope" hidden>Showing this prediction component. Select a GT button to return to GT comparison.</p>
+      <section class="review-export" aria-label="Export reviewed predictions">
+        <div>
+          <button type="button" id="review-toggle-group" disabled>Exclude group</button>
+          <button type="button" id="review-restore-all" disabled>Restore all</button>
+          <button type="button" id="review-export" disabled>Export reviewed 3D ZIP</button>
+        </div>
+        <p id="review-count"></p>
+        <p id="review-export-status" role="status"></p>
+        <small>Export includes all groups that pass the Filters panel and your manual exclusions. It replaces the last reviewed ZIP and leaves the original projection and ZIP unchanged.</small>
+      </section>
+      <p id="candidate-inspection" class="current-scope" hidden>Inspecting this group. Zoom and layer visibility do not affect export.</p>
       <nav id="damage-index" class="damage-index" aria-label="Current GT instances"></nav>
 
       <section class="region-card" aria-live="polite">
@@ -208,7 +218,7 @@
             <span><i class="hist-key ground-truth"></i>Current GT instances</span>
           </div>
           <div id="filter-grid" class="filter-grid"></div>
-          <p class="filter-footnote">All saved components are available. Filters affect review only.</p>
+          <p class="filter-footnote">Legacy histograms do not affect the reviewed export.</p>
         </div>
       </details>
     </aside>

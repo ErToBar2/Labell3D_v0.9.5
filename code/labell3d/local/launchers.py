@@ -155,7 +155,7 @@ def prediction_review_command(project, job_name, result, port=0):
 
 def open_prediction_review(project, job):
     """Prepare the selected run in its own viewer process and return its ready URL."""
-    from loopback import read_service_status
+    from loopback import project_key, read_service_status
     if read_json(job / 'status.json').get('status') != 'complete':
         raise ValueError('Finish prediction processing before opening its 3D review.')
     result = read_json(job / 'result.json')
@@ -175,7 +175,7 @@ def open_prediction_review(project, job):
                 if line.startswith('http://127.0.0.1:'):
                     url = line.strip()
                     status = read_service_status(urlsplit(url).port, '/api/v3/status', timeout=10)
-                    if status.get('job') == job.name and status.get('project') == str(project.root):
+                    if status.get('job') == job.name and status.get('project_key') == project_key(project.root):
                         return url
                     raise ValueError('The prediction viewer opened a different project or run.')
                 log.write(line)

@@ -551,3 +551,11 @@ noscript { display: block; margin: 30px; padding: 20px; border: 1px solid var(--
 .image-stage[data-overlay-status]::after{content:attr(data-overlay-status);position:absolute;right:5px;bottom:5px;background:rgba(6,25,35,.8);color:#c7d7dd;font-size:9px;padding:3px 5px;pointer-events:none;z-index:20}.image-layer canvas{z-index:12}.scene-panel{margin-left:38px;transition:margin-left .16s ease}.workspace.filters-open .scene-panel{margin-left:344px}.scene-toolbar{left:12px}.scene-legend{left:12px}.damage-button.active{outline:2px solid #F0E442;outline-offset:1px}
 
 .review-image-menu{position:fixed;z-index:2000;display:grid;min-width:280px;background:#102b36;border:1px solid #66808c;box-shadow:0 5px 24px #0009;border-radius:6px;padding:5px}.review-image-menu button{padding:11px;text-align:left;background:transparent;color:#fff;border:0;cursor:pointer}.review-image-menu button:hover,.review-image-menu button:focus{background:#31505d}
+.review-export{padding:10px 12px;border:1px solid var(--line);border-radius:5px;background:var(--panel-raised);font-size:12px}
+.review-export div{display:flex;flex-wrap:wrap;gap:6px}
+.review-export button{font-size:11px;padding:7px 10px}
+.review-export button:disabled{opacity:.5;cursor:default}
+#review-export{background:#0072b2;color:#fff}
+.review-export p{margin:7px 0;overflow-wrap:anywhere}
+.review-export p:empty{display:none}
+.review-export small{line-height:1.5;color:var(--muted)}

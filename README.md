@@ -1,4 +1,4 @@
-![UBID-ER-3D paper figure showing image acquisition, a source annotation, mapping to a bridge mesh, reprojection and quality filtering](docs/images/paper-figure-1.png)
+![UBID-ER-3D paper figure showing image acquisition, a source annotation, mapping to a bridge mesh, reprojection and quality filtering](https://raw.githubusercontent.com/ErToBar2/Labell3D_v0.9.5/v0.9.5-br05.6/docs/images/paper-figure-1.png)
 
 # Labell3D 0.9.5
 
@@ -16,7 +16,7 @@ On Windows, install 64-bit Python 3.12. Download and extract all parts of one br
 
 Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. The BR-05 workflow packages your own masks for 2D and projects them onto the bridge mesh for 3D scoring. [Rebuild the paper projections](docs/reproduction.md) · [Prepare a BR-05 benchmark submission](docs/benchmark.md)
 
-For BR-05 submissions, use the same PNG folder, PNG ZIP or 2D submission ZIP for projection. Both tracks count omitted views as empty. Use `--prompt` to paste paths, `--ui` for live progress and `--resume JOB_ID` to re-export a completed run. See the [submission commands](docs/benchmark.md#3d-zip).
+For BR-05 submissions, upload a ZIP of binary PNG masks directly or use [2DSubmissionZipper](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/2DSubmissionZipper.py?v=br05-6). Run `python Submit3D.py` to project the same masks and export a lightweight surface ZIP. Use `python Submit3D.py --review` to filter and review a saved result. Both tracks count omitted views as empty. See the [submission guide](docs/benchmark.md).
 
 ## Citation and license
 

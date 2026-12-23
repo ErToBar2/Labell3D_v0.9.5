@@ -403,7 +403,7 @@ class SemanticPredictionProjectionPipeline:
             self.cache_root,
             progress=lambda phase, complete, total: self.progress.update(
                 stage=f"prediction_mesh_{phase}", completed=complete, total=total,
-                current_id="PontDeOmbret_260630.obj",
+                current_id="mesh",
             ),
         )
         meshlets = ensure_meshlet_cache(

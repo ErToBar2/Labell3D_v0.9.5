@@ -1,6 +1,12 @@
 """Reach only this computer when checking for a running viewer."""
 from http.client import HTTPConnection
+import hashlib
 import json
+
+
+def project_key(folder):
+    """Distinguish local viewers without exposing a filesystem path via HTTP."""
+    return hashlib.sha256(str(folder).encode('utf-8')).hexdigest()
 
 
 def read_service_status(port, endpoint, timeout):

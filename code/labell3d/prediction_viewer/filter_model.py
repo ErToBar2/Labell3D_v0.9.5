@@ -18,9 +18,11 @@ class FilterModel:
 
     def groups(self,state,config):
         a=self.arrays
-        return ((a['groupArea'][state]+1e-12>=config.get('minArea',0)) & (a['groupViews'][state]>=config.get('minViews',1))
+        keep = ((a['groupArea'][state]+1e-12>=config.get('minArea',0)) & (a['groupViews'][state]>=config.get('minViews',1))
           & (a['groupConfidence'][state]+1e-7>=config.get('minBestConfidence',0))
           & (a['groupAngle'][state]+1e-5>=config.get('minAngle',0)) & (a['groupMapped'][state]+1e-7>=config.get('minMapped',0)))
+        keep[config.get('excludedGroups', [])] = False
+        return keep
 
     def observations(self,state,groups):
         p,q=divmod(state,len(self.meta['confidence']));a=self.arrays

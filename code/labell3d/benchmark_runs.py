@@ -24,21 +24,59 @@ def _planes(values):
 
 def encode(stream, count, dtype, offsets, *, chunk=1_000_000):
     """Stream a large sorted cells.npy after its header. Bound working memory by run count."""
+    def blocks():
+        for start in range(0, count, chunk):
+            size = min(chunk, count - start)
+            cells = np.frombuffer(stream.read(size * dtype.itemsize), dtype=dtype, count=size)
+            local = offsets[(offsets >= start) & (offsets < start + size)] - start
+            yield start, cells, local
+    return _encode_blocks(blocks(), offsets)
+
+
+def encode_selection(stream, dtype, offsets, selected, filter_cells, chunk=1_000_000):
+    """Read the saved NPZ once. Keep only the selected cells, in original order."""
+    boundaries = [0]
+
+    def blocks():
+        for index, (start, end) in enumerate(zip(offsets[:-1], offsets[1:])):
+            size = int(end - start)
+            if index not in selected:
+                # A compressed ZIP member cannot seek cheaply. Consume bounded blocks.
+                while size:
+                    take = min(size, chunk)
+                    if len(stream.read(take * dtype.itemsize)) != take * dtype.itemsize:
+                        raise ValueError("Incomplete saved surface.")
+                    size -= take
+                continue
+            if filter_cells:
+                original = np.frombuffer(stream.read(size * dtype.itemsize), dtype=dtype, count=size)
+                data = filter_cells(index, original)
+                size = len(data)
+                if not size:
+                    raise ValueError("A retained group has no surviving observation cells.")
+            for at in range(0, size, chunk):
+                take = min(chunk, size - at)
+                cells = data[at:at + take] if filter_cells else np.frombuffer(
+                    stream.read(take * dtype.itemsize), dtype=dtype, count=take)
+                yield boundaries[-1] + at, cells, []
+            boundaries.append(boundaries[-1] + size)
+
+    return _encode_blocks(blocks(), boundaries)
+
+
+def _encode_blocks(blocks, offsets):
     parts = []
     total = 0
-    for start in range(0, count, chunk):
-        size = min(chunk, count - start)
-        cells = np.frombuffer(stream.read(size * dtype.itemsize), dtype=dtype)
-        if len(cells) != size:
-            raise ValueError("Incomplete surface cell data.")
-        f, u, v, side, n = (cells[k] for k in dtype.names)
+    for start, cells, local in blocks:
+        size = len(cells)
+        f, u, v, side, n = (cells[k] for k in cells.dtype.names)
         if (np.any(n > 65535) or np.any(side > 1) or np.any(u >= n) or np.any(v >= n)
                 or np.any(u + v + side >= n)):
             raise ValueError("A surface cell is outside its triangle.")
         index = u * (2 * n - u) + 2 * v + side
         new = np.ones(size, dtype=bool)
         new[1:] = (f[1:] != f[:-1]) | (index[1:] != index[:-1] + 1) | (n[1:] != n[:-1])
-        new[offsets[(offsets >= start) & (offsets < start + size)] - start] = True
+        new[local] = True
         first = np.flatnonzero(new)
         total += len(first)
         if total > MAX_RUNS:
@@ -48,7 +86,7 @@ def encode(stream, count, dtype, offsets, *, chunk=1_000_000):
     rows = np.concatenate(parts) if parts else np.empty((0, 5), "<u4")
     del parts
     faces, resolutions, positions, lengths, indices = rows.T
-    boundaries = np.searchsorted(indices, offsets).astype("<u8")
+    boundaries = np.searchsorted(indices, np.asarray(offsets, dtype="<u8")).astype("<u8")
     first = np.zeros(total, dtype=bool)
     first[boundaries[:-1]] = True
     previous_end = positions[:-1] + lengths[:-1]

@@ -17,6 +17,9 @@ small{font-size:.78rem;color:#406580}
 .row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
 strong{font-weight:600;overflow-wrap:anywhere}
 progress{display:block;width:100%;margin:.5rem 0;height:.5rem;border:0;border-radius:4px;overflow:hidden;background:#e2ecf2;accent-color:#0579ad}
+#stage-bar[hidden]{display:none}
+#stage-bar{height:.3rem;accent-color:#078164}
+#stage-bar::-webkit-progress-value{background:#078164}
 progress::-webkit-progress-bar{background:#e2ecf2}
 progress::-webkit-progress-value{background:#0579ad;transition:width .25s}
 #percent,#elapsed{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -37,7 +40,8 @@ body.finished .status{min-width:min(100%,22rem)}
   </div>
   <div class="status">
     <div class="row"><strong role="status" id="stage">Connecting to the projection job…</strong><strong id="percent"></strong></div>
-    <progress max="100" aria-label="Projection progress"></progress>
+    <progress max="100" aria-label="Projection progress" id="projection"></progress>
+    <progress max="100" aria-label="Current stage" hidden id="stage-bar"></progress>
     <div class="row"><small id="detail">Keep PowerShell open while the job runs.</small><small id="elapsed"></small></div>
   </div>
   <div id="job"><small>Job <span id="identifier"></span></small><p>Closing this tab leaves the job running.</p></div>
@@ -87,9 +91,11 @@ async function refresh(){
     failures=0;
     byId('stage').textContent=data.stage;
     byId('identifier').textContent=data.job;
-    byId('percent').textContent=data.percent+'%';
+    byId('percent').textContent='Projection '+data.percent+'%';
     byId('detail').textContent=data.detail||'Keep PowerShell open while the job runs.';
-    document.querySelector('progress').value=data.percent;
+    byId('projection').value=data.percent;
+    byId('stage-bar').hidden=!Number.isFinite(data.stagePercent);
+    if(!byId('stage-bar').hidden)byId('stage-bar').value=data.stagePercent;
     document.title=data.percent+'% · BR-05 projection · Labell3D';
     const seconds=data.elapsed;
     byId('elapsed').textContent=Math.floor(seconds/60)+'m '+seconds%60+'s elapsed';

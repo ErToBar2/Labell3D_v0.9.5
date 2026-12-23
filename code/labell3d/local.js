@@ -15,7 +15,7 @@ function updateDatasetChoices(){
  const run=selectedRun(),select=$('pipeline-view-variant');select.innerHTML='';
  for(const [key,value] of Object.entries(run?.result?.datasets|| (run?.result?{dataset:{dataset:run.result.dataset}}:{}))){const o=document.createElement('option');o.value=key;o.textContent=key==='dataset'?'Current export':key;select.append(o);}
  $('pipeline-tiles').disabled=!!description?.project?.publication||select.options.length===0;
- $('pipeline-benchmark-export').hidden=!(run?.status==='complete'&&run.result?.prediction3d);
+ $('pipeline-benchmark-review').hidden=$('pipeline-benchmark-export').hidden=!(run?.status==='complete'&&run.result?.prediction3d);
  if([...select.options].some(o=>o.value==='C'))select.value='C';
  const parent=run?.result?.parentJob||run?.id,prefix=parent+'/',reviews=L3Local.project?.reviews||{};
  const accepted=Object.entries(reviews).some(([key,value])=>key.startsWith(prefix)&&key.endsWith('/image')&&value==='accepted');
@@ -162,6 +162,45 @@ $('pipeline-benchmark-export').onclick=async e=>{
   const link=document.createElement('a');link.href=file.url;link.download=file.name;link.click();
  }catch(error){fail('pipeline-error',error);}
  finally{button.disabled=false;}
+};
+
+const reviewDialog=$('benchmark-review-dialog'),reviewForm=$('benchmark-review-form'),reviewStatus=$('benchmark-review-status');
+$('pipeline-benchmark-review').onclick=async()=>{
+ const job=$('pipeline-run').value;
+ try{
+  const choices=await api('benchmark-review-options',{});
+  if(job!==$('pipeline-run').value)return;
+  if(reviewForm.dataset.job!==job){
+   for(const [key,values] of Object.entries(choices)){
+    reviewForm.elements[key].replaceChildren(...values.map(value=>new Option(value||'Off',value)));
+   }
+   reviewForm.reset();reviewForm.dataset.job=job;
+   $('benchmark-review-run').textContent=job;
+  }
+  reviewDialog.showModal();
+ }catch(error){fail('pipeline-error',error);}
+};
+$('benchmark-review-close').onclick=()=>reviewDialog.close();
+reviewForm.onreset=()=>{reviewStatus.textContent='';};
+reviewForm.oninput=()=>{reviewStatus.textContent='';};
+reviewForm.onsubmit=async event=>{
+ event.preventDefault();
+ const settings=Object.fromEntries([...new FormData(reviewForm)].map(([key,value])=>[key,Number(value)]));
+ const ids=$('benchmark-excluded').value.split(/[,\s]+/).filter(Boolean);
+ if(ids.some(id=>!/^(?:PRED3D-)?\d+$/i.test(id)||Number(id.replace(/^PRED3D-/i,''))<1)){
+  reviewStatus.textContent='Enter group numbers such as 3, 18 or PRED3D-0003, PRED3D-0018.';return;
+ }
+ settings.excludedGroups=[...new Set(ids.map(id=>Number(id.replace(/^PRED3D-/i,''))-1))];
+ const controls=reviewForm.querySelectorAll('input,button,select');
+ controls.forEach(control=>control.disabled=true);
+ reviewDialog.oncancel=e=>e.preventDefault();
+ reviewStatus.textContent='Filtering saved groups and writing the reviewed ZIP…';
+ try{
+  const file=await api('benchmark-export',{job:reviewForm.dataset.job,reviewSettings:settings});
+  const link=document.createElement('a');link.href=file.url;link.download=file.name;link.click();
+  reviewStatus.textContent='Saved '+file.path;
+ }catch(error){reviewStatus.textContent=error.message;}
+ finally{controls.forEach(control=>control.disabled=false);reviewDialog.oncancel=null;}
 };
 
 function legacyExport(){const form=$('pipeline-form');if(form.elements.datasetVariant.value==='D'&&globalThis.L3ReleasedReview?.context)return L3ReleasedReview.exportD().catch(e=>fail('pipeline-error',e));api('export-dataset',{job:$('pipeline-run').value,options:{targets:form.elements.targets.value,quality:form.elements.quality.checked,rejectedPixels:form.elements.rejectedPixels.value,datasetVariant:form.elements.datasetVariant.value,reviewRejectedLabels:$('review-rejected-labels').value,queue:$('pipeline-queue').checked}}).then(async result=>{if(result.queued)app().toast('Export queued after the active job.');await refresh();poll();}).catch(e=>fail('pipeline-error',e));};

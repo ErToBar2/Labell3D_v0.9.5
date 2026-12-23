@@ -462,10 +462,13 @@ class Handler(BaseHTTPRequestHandler):
     if path=='/api/publication-export':return self.reply(STATE.publication_snapshot(data.get('job','')))
     if getattr(STATE.project,'publication',False) and path not in ('/api/create','/api/open','/api/close'):
      return self.reply(STATE.project.post(path,data,STATE))
+    if path=='/api/benchmark-review-options':
+     from labell3d.prediction_viewer.review_export import review_options
+     return self.reply(review_options())
     if path=='/api/benchmark-export':
-     from labell3d.benchmark3d import export_job
+     from labell3d.prediction_viewer.review_export import export_prediction
      job=STATE.job(data.get('job',''))
-     return self.reply(STATE.asset(export_job(STATE.project.root,job)))
+     return self.reply(STATE.asset(export_prediction(STATE.project.root,job,data.get('reviewSettings'))))
     if path in ('/api/create','/api/open'):
      if getattr(STATE,'released_export',{}).get('status')=='running':raise ValueError('Wait for the D export before switching projects.')
      if STATE.process and STATE.process.poll() is None:raise ValueError('Wait for or cancel the active processing job.')

@@ -6,10 +6,24 @@ from http.client import HTTPException
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import argparse,json,mimetypes,os,shutil,urllib.parse,webbrowser
 from project import Project,read_json,atomic_json
-from loopback import read_service_status
+from loopback import project_key, read_service_status
 from .build import build,latest_job,identity,package_hash
 from .evidence import EvidenceService
 from .locking import preparation_lock
+from .review_export import ReviewedDownload
+
+
+class ReviewEvidence(EvidenceService):
+    """Include explicit group exclusions in the cached review overlays."""
+    def _configuration(self, query):
+        state, config = super()._configuration(query)
+        excluded = query.get("excluded", [""])[0]
+        if excluded:
+            values = [int(i) for i in excluded.split(",")]
+            if any(not 0 <= i < self.model.G for i in values):
+                raise KeyError("Unknown group")
+            config["excludedGroups"] = values
+        return state, config
 
 
 def main():
@@ -26,15 +40,16 @@ def main():
             old=read_json(receipt)
             try:
                 status=read_service_status(old['port'],'/api/v3/status',timeout=2)
-                if status.get('identity')==signature and status.get('application')==application and status.get('project')==str(project.root) and (not args.port or args.port==old['port']):
+                if status.get('identity')==signature and status.get('application')==application and status.get('project_key')==project_key(project.root) and (not args.port or args.port==old['port']):
                     url=f"http://127.0.0.1:{old['port']}/ReviewerTool/ReviewerToolWACV_UBID-3D.html"
                     print(url,flush=True)
                     if not args.no_browser:webbrowser.open(url)
                     return 0
             except (OSError,ValueError,KeyError,HTTPException):pass
-        out=build(project,job);service=EvidenceService(out)
-        status=dict(read_json(out/'complete.json'),project=str(project.root),job=job.name,application=application,version=3,native_images=True,live_filters=True)
-        class Handler(SimpleHTTPRequestHandler):
+        out=build(project,job);service=ReviewEvidence(out)
+        status=dict(identity=signature, project_key=project_key(project.root), job=job.name,
+                    application=application, version=3, native_images=True, live_filters=True)
+        class Handler(ReviewedDownload, SimpleHTTPRequestHandler):
             protocol_version='HTTP/1.1'
             def __init__(self,*a,**kw):super().__init__(*a,directory=str(out),**kw)
             def handle(self):
@@ -65,7 +80,8 @@ def main():
                     except KeyError:self.send_error(404,'Unknown calibrated image or surface')
                     except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
                     except Exception as error:
-                        import traceback;traceback.print_exc();self.send_error(500,str(error))
+                        print(f"Review data unavailable: {error}", flush=True)
+                        self.send_error(500, "Review data unavailable. See the local terminal.")
                     return
                 super().do_GET()
             def list_directory(self,path):self.send_error(403,'Directory listing disabled');return None
@@ -74,6 +90,7 @@ def main():
             def log_message(self,format,*args):
                 if args and str(args[1]) not in ('200','304'):print(format%args,flush=True)
         server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+        server.project_root, server.job = project.root, job
         url=f'http://127.0.0.1:{server.server_port}/ReviewerTool/ReviewerToolWACV_UBID-3D.html'
         atomic_json(receipt,dict(url=url,port=server.server_port,pid=os.getpid(),identity=signature,application=application,project=str(project.root)))
     print(url,flush=True)

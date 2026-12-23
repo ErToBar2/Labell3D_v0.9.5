@@ -1,54 +1,68 @@
 # Submit BR-05 predictions
 
-Use the same native-resolution, single-channel PNGs for both tracks. Keep the photograph stems and use 0 for background and 1 or 255 for rebar. Stitch tiled outputs onto the original pixel grid. **Omit images with no detections.** Both tracks treat them as empty. Keep your files in a folder or a ZIP wherever you prefer.
+Use the same full-resolution PNG masks for both tracks. Keep each photograph’s filename, change the extension to `.png`, and use one binary channel with 0 for background and 1 or 255 for rebar. Stitch tiled predictions back onto the full image. Omitted views count as empty.
+
+## Workspace
+
+Open your workspace in File Explorer, type `powershell` in the address bar and press Enter. The workspace name determines the output filenames. For example, a folder named `MyModel` produces the two ZIPs shown below. The inputs may stay on other drives.
+
+```text
+MyModel/
+  masks/ or masks.zip
+  2DSubmissionZipper.py
+  Submit3D.py
+  Standalone/Labell3D-0.9.5/
+  BR-05/
+    1_images/
+    2_cameras/
+    3_model/
+  Submission_MyModelbr05-2d.zip
+  Submission_MyModelbr05-3d.zip
+```
+
+For large projects, put the workspace on a fast local SSD if possible. Refinement writes many small per-observation files. The dataset and input masks can stay on external storage.
 
 ## 2D ZIP
 
-Download the [2D packer](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/pack-br05-2d.py?v=br05-5) into your workspace. It includes the BR-05 frame list. In File Explorer, open the workspace, type `powershell` in the address bar and press Enter. Use Python 3.12.
+Upload a ZIP of native binary PNGs directly on the [benchmark page](https://ertobar2.github.io/UBID-ER-3D/#benchmark). Or save [2DSubmissionZipper.py](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/2DSubmissionZipper.py?v=br05-6) in your workspace and run it with Python 3.12. The script includes the frame list and checks names, duplicates, dimensions and mask values. PNG conversion requires NumPy and Pillow.
 
 ```powershell
 python -m pip install numpy Pillow
-python pack-br05-2d.py
+python 2DSubmissionZipper.py
 ```
 
-Paste the PNG folder or ZIP path. Press Enter to use `Prediction\masks`. The output is `br05-2d.zip`. For scripts, use `python pack-br05-2d.py "path to masks or ZIP" br05-2d.zip`.
+Paste the PNG folder, PNG ZIP or prepared submission ZIP when prompted. For unattended use, provide a path as the first argument. A second path overrides the output name. The 2D submission contains the benchmark manifest and compressed masks.
 
 ## 3D ZIP
 
-On the [dataset page](https://doi.org/10.48804/V7O2ED), choose **Change View → Tree → BR-05** and download both ZIPs. Extract the two parts together so that one `BR-05` folder contains the numbered subfolders. If you already have the data, leave it in place.
+Choose **Change View → Tree → BR-05** in the [dataset repository](https://doi.org/10.48804/V7O2ED). Download both ZIPs and extract them together. Existing data can stay where it is.
 
-Extract the [Labell3D benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-5) anywhere. Open PowerShell in your workspace. You need 64-bit Python 3.12, OpenGL 4.3 and internet access for the first setup.
-
-```powershell
-& {
-  $app = ".\Standalone\Labell3D-0.9.5"
-  while (!(Test-Path -LiteralPath "$app\Start Labell3d.bat" -PathType Leaf)) {
-    $app = (Read-Host "Paste the Labell3D-0.9.5 folder").Trim().Trim('"')
-    if (!$app) { return }
-  }
-  & "$app\Start Labell3d.bat" benchmark-project --workspace "$PWD" --prompt --surface-only --ui
-}
-```
-
-Confirm or paste the paths when asked. For masks, use the same `br05-2d.zip` from step 2, the original PNG ZIP or a folder of PNGs. Labell3D prepares any missing views in a separate workspace folder and leaves your inputs untouched. The command also works with explicit paths.
+Extract the [Labell3D 0.9.5 benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-6) in your workspace. Use Windows, 64-bit Python 3.12, an OpenGL 4.3 GPU and internet access for the first setup. For a source checkout, run the launcher by its path from the workspace.
 
 ```powershell
-& "C:\Tools\Labell3D-0.9.5\Start Labell3d.bat" benchmark-project --workspace "$PWD" --bridge "E:\Data\BR-05" --masks "E:\Predictions\br05-2d.zip" --surface-only --ui
+python Submit3D.py
 ```
 
-The optional `--ui` opens a read-only Labell3D viewer on this computer while the job runs. You can close the tab at any time. Keep PowerShell open until it prints the ZIP path. The progress bar shows projection milestones. When a stage reports item counts, the separate percentage measures that stage only.
+Confirm or paste the Labell3D, BR-05 and prediction paths when asked. Provide a PNG folder, a PNG ZIP or your 2D submission. The launcher checks the inputs before starting. Keep the terminal open. Open its local progress link at any time or add `--ui` to open the viewer immediately.
 
-### Files and settings
+The automatic export keeps all supported cells by default, including single-view cells. The lower-level `benchmark-project` command accepts `--paper-mask-cleanup` and `--surface-consensus` to opt into those settings independently. The ZIP records them in `projection_filters`.
 
-The command writes `BR-05-benchmark-submission.zip` in the completed job folder and prints its path. New runs preserve the supplied masks and all geometrically supported cells by default, including single-view cells. `--paper-mask-cleanup` and `--surface-consensus` opt into the original paper settings independently. Consensus requires two calibrated views. If supplied region scores match the masks, it can also retain a single view with at least 512 region pixels and mean confidence of 0.90 or higher. Exported `manifest.json` records the effective filters as `projection_filters`.
+### Review or export later
 
-To resume a run, add `--resume JOB_ID` after `--ui` in the same workspace. Use the job folder name printed in PowerShell. A completed job reuses its saved results and skips projection. With `--surface-only`, re-exporting a completed run also works without the source images and masks. Keep the workspace until the ZIP is ready.
+Run either command in the original workspace. Replace `JOB_ID` with the job folder name printed during processing.
 
-Large runs automatically use lossless compression. The scorer must support compact surface runs. A ZIP can contain up to 20,000 groups and must fit the 32 MiB upload limit. Labell3D preserves the saved job if export cannot fit. Remove `--surface-only` to create both 2D and 3D submissions and a combined ZIP when it fits.
+```powershell
+python Submit3D.py --review
+python Submit3D.py --resume JOB_ID
+```
+
+The first command opens the saved project. In **Process**, select the completed prediction. **Export original 3D ZIP** restores the original result. **Review and export 3D…** lets you set thresholds and exclude groups by number without loading the complete viewer. For interactive inspection, choose **Review projections**. Select **Export reviewed 3D ZIP** to write `Submission_MyModelbr05-3d-reviewed.zip`. Re-exporting replaces that reviewed copy. Keep a separate copy to compare several reviews.
+
+The second command resumes an interrupted job or re-exports a completed projection without rerunning it. Large surfaces are compressed losslessly. Each upload must fit 32 MiB and 20,000 groups. The job remains available if an export exceeds those limits.
 
 ## Upload
 
-Upload either track by itself. To pair the tracks, upload the separate ZIPs together or use the first upload’s code with the second ZIP. A combined ZIP containing `br05-2d.zip` and `br05-3d.zip` also works if it fits the site limit.
+Upload one track or select both ZIPs together. To add the other track later, keep the first upload’s code. Scoring and publishing are separate actions.
 
 ## Score 3D alone
 
@@ -70,7 +84,7 @@ After processing finishes, select the prediction run in **Process…** and choos
 
 ## Export a prediction
 
-In the local viewer, open the working project, choose **Process…**, select a completed 3D prediction run, then choose **Export benchmark submission**. The download is named `BR-05-benchmark-submission.zip`. Repeat exports of the same saved cells produce the same file. The paper protocol uses the original BR-05 mesh and nominal 5 mm surface grid.
+In the local viewer, open the working project, select **Process…**, choose a completed 3D prediction and select **Export original 3D ZIP** or **Review and export 3D…**. The paper protocol uses the original BR-05 mesh and nominal 5 mm grid.
 
 The same operation is available from the release environment. Use the 3D-only ZIP with the local surface scorer. Replace the example project folder and job identifier with yours.
 

@@ -1,6 +1,6 @@
 """Adapt user inputs to the frozen projector's native, complete PNG inventory."""
 
-from array import array
+from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
@@ -10,37 +10,15 @@ from zipfile import ZipFile
 import numpy as np
 from PIL import Image
 
-from .benchmark_submission import embedded_frames, mask_folder, png_files
+from .benchmark_submission import (
+    decode_runs, embedded_frames, mask_folder, normalized_mask, png_files, submission_rows,
+)
 
 
 def _decode(segmentation, frame):
     """Decode bounded COCO runs in column-major order, including a leading zero."""
     h, w = frame["size"]
-    name = frame["frame_id"]
-    if (not isinstance(segmentation, dict) or segmentation.get("size") != [h, w]
-            or not isinstance(segmentation.get("counts"), str)):
-        raise ValueError(f"Invalid 2D segmentation or dimensions for {name}.")
-    runs = array("I")
-    remaining, shift, value = h*w, 0, 0
-    for character in segmentation["counts"]:
-        code = ord(character) - 48
-        if not 0 <= code <= 63 or shift == 35:
-            raise ValueError(f"Invalid COCO run for {name}.")
-        value |= (code & 31) << shift
-        shift += 5
-        if code & 32:
-            continue
-        if code & 16:
-            value -= 1 << shift
-        if len(runs) > 2:
-            value += runs[-2]
-        if not 0 <= value <= remaining or (value == 0 and runs):
-            raise ValueError(f"COCO runs exceed the frame or contain an empty run for {name}.")
-        runs.append(value)
-        remaining -= value
-        shift = value = 0
-    if shift or remaining:
-        raise ValueError(f"Incomplete COCO runs for {name}.")
+    runs = decode_runs(segmentation, frame)
     # Set bits directly for sparse frames, avoiding a full-size array per mask.
     lengths = np.asarray(runs, dtype=np.int64)
     positive = lengths[1::2]
@@ -57,30 +35,60 @@ def _decode(segmentation, frame):
     return Image.frombytes("1", (w, h), packed.tobytes())
 
 
-def _from_submission(archive, target, frames, manifest):
-    if (sorted(archive.namelist()) != ["manifest.json", "predictions.jsonl"]
-            or archive.getinfo("manifest.json").file_size > 4096
-            or archive.getinfo("predictions.jsonl").file_size > 128 * 2**20
-            or json.loads(archive.read("manifest.json")) != manifest):
-        raise ValueError("Use the BR-05 2D test submission ZIP or a ZIP of PNG masks.")
+def _from_submission(archive, target, frames, manifest, progress):
     seen = set()
-    with archive.open("predictions.jsonl") as stream:
-        while line := stream.readline(8 * 2**20 + 1):
-            if len(line) > 8 * 2**20:
-                raise ValueError("A prediction exceeds the 2D record limit.")
-            row = json.loads(line)
-            name = row.get("frame_id") if isinstance(row, dict) else None
-            if not isinstance(name, str) or name not in frames or name in seen:
-                raise ValueError("Unknown or duplicate frame in the 2D submission.")
-            seen.add(name)
-            with _decode(row.get("segmentation"), frames[name]) as image:
-                image.save(target / (name + ".png"), compress_level=1)
-            if len(seen) % 100 == 0:
-                print(f"  Read {len(seen):,} masks from the 2D ZIP...", flush=True)
-    return {name.casefold() for name in seen}
+    for frame, segmentation in submission_rows(archive, frames, manifest):
+        name = frame["frame_id"]
+        with _decode(segmentation, frame) as image:
+            image.save(target / (name + ".png"), compress_level=1)
+        seen.add(name.casefold())
+        if progress:
+            progress("Preparing 2D views", len(seen), len(frames))
+    return seen
 
 
-def prepare_masks(source, output):
+def _check_pngs(source, target, paths, frames, names, progress):
+    """Check all supplied pixels before starting the projector, leaving originals intact."""
+    if not paths:
+        raise ValueError("No mask PNGs found.")
+    direct = source.is_dir() and len(paths) == len(names)
+    checked = set()
+    changes = {}
+    for i, (key, path) in enumerate(paths.items(), 1):
+        name = names[key]
+        frame = frames[name]
+        data = path.read_bytes()
+        # Many registered negative views share one identical blank PNG.
+        signature = tuple(frame["size"]), sha256(data).digest()
+        reason = None
+        if signature not in checked:
+            image, reason = normalized_mask(data, frame)
+            with image:
+                if reason:
+                    image.save(target / (name + ".png"), compress_level=1)
+                    changes[reason] = changes.get(reason, 0) + 1
+                else:
+                    checked.add(signature)
+        if path.name.casefold() != name.casefold() + ".png" or reason:
+            direct = False
+        if not direct and not reason:
+            (target / (name + ".png")).write_bytes(data)
+        if progress:
+            progress("Checking PNG masks", i, len(paths))
+    if direct:
+        return True
+    # If a late mask needs conversion, retain the earlier canonical PNGs too.
+    if source.is_dir() and len(paths) == len(names):
+        for key, path in paths.items():
+            dest = target / (names[key] + ".png")
+            if not dest.is_file():
+                dest.write_bytes(path.read_bytes())
+    for reason, count in changes.items():
+        print(f"  Normalized {count:,} masks. {reason}", flush=True)
+    return False
+
+
+def prepare_masks(source, output, *, progress=None, require_original=False):
     """Leave inputs untouched. Keep any generated masks with the project for resume."""
     source = mask_folder(Path(source))
     roster = json.loads(embedded_frames())
@@ -96,16 +104,17 @@ def prepare_masks(source, output):
         if source.is_file():
             with ZipFile(source) as archive:
                 if "predictions.jsonl" in archive.namelist():
-                    supplied = _from_submission(archive, target, frames, roster["submission_manifest"])
+                    supplied = _from_submission(archive, target, frames, roster["submission_manifest"], progress)
+        from_submission = supplied is not None
         if supplied is None:
             with png_files(source, names) as paths:
-                if source.is_dir() and len(paths) == len(names):
+                if _check_pngs(source, target, paths, frames, names, progress):
                     return source, scores
                 supplied = set(paths)
-                for key, path in paths.items():
-                    (target / (names[key] + ".png")).write_bytes(path.read_bytes())
+        if require_original:
+            raise ValueError(f"Restore the complete original mask folder at {source} before resuming.")
         blanks = {}
-        for key in names.keys() - supplied:
+        for i, key in enumerate(names.keys() - supplied, 1):
             name = names[key]
             h, w = frames[name]["size"]
             if (w, h) not in blanks:
@@ -113,6 +122,11 @@ def prepare_masks(source, output):
                 Image.new("1", (w, h)).save(stream, format="PNG")
                 blanks[w, h] = stream.getvalue()
             (target / (name + ".png")).write_bytes(blanks[w, h])
+            if progress:
+                if from_submission:
+                    progress("Preparing 2D views", i + len(supplied), len(names))
+                else:
+                    progress("Preparing empty views", i, len(names) - len(supplied))
         print(f"  {len(supplied):,} masks supplied. {len(names) - len(supplied):,} omitted views count as empty.",
               flush=True)
         # Keep the optional confidence metadata for supplied masks. The projector

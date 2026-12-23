@@ -96,7 +96,7 @@ def _review_filters(refinement):
     return _projection_filters({"mask_cleanup": cleanup, "surface_consensus": consensus})
 
 
-def export_review(review_path, destination, *, cell_path=None):
+def export_review(review_path, destination, *, cell_path=None, review_settings=None):
     """Package the saved final surface cells. An explicit path permits archive replay."""
     review_path = Path(review_path).resolve()
     review = json.loads(review_path.read_bytes())
@@ -124,21 +124,33 @@ def export_review(review_path, destination, *, cell_path=None):
                     break
         if cell_path is None:
             raise ValueError("Saved surface cells are missing beside the review. Supply their location with --cells.")
+    selection = None
+    if review_settings is not None:
+        from .prediction_viewer.benchmark_selection import select_groups, group_cells
+        kept, summary = select_groups(review_path, review, review_settings)
+        if len(kept) > MAX_GROUPS:
+            raise ValueError("Select at most 20,000 prediction groups.")
+        def restrict(index, original):
+            return group_cells(review_path, review, review_settings, index, original)
+        partial = summary["filters"]["minPixels"] or summary["filters"]["minRegionConfidence"]
+        selection = (_review_summary(summary), set(kept), restrict if partial else None)
     return write_submission(
         cell_path, destination, expected_sha256=review["surface_cells_sha256"],
-        projection_filters=_review_filters(review["refinement"]),
+        projection_filters=_review_filters(review["refinement"]), selection=selection,
     )
 
 
-def write_submission(cells, destination, *, expected_sha256=None, projection_filters=None):
+def write_submission(cells, destination, *, expected_sha256=None, projection_filters=None, selection=None):
     """Package a numeric cells/proposal_offsets NPZ from Labell3D or a custom harness."""
     cells, destination = Path(cells), Path(destination)
     if cells.resolve() == destination.resolve():
         raise ValueError("Choose a submission output separate from the input cell archive.")
     if expected_sha256 is not None and file_digest(cells) != expected_sha256:
         raise ValueError("Saved surface cells differ from the prediction review.")
-    payload = _read_cells(cells, exporting=True)
+    payload = _read_cells(cells, exporting=True, selection=selection)
     manifest = dict(MANIFEST)
+    if selection is not None:
+        manifest["review"] = selection[0]
     if projection_filters is not None:
         manifest["projection_filters"] = _projection_filters(projection_filters)
     with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
@@ -163,7 +175,7 @@ def write_submission(cells, destination, *, expected_sha256=None, projection_fil
     return destination
 
 
-def export_job(project_root, job, destination=None):
+def export_job(project_root, job, destination=None, *, review_settings=None):
     project_root, job = Path(project_root).resolve(), Path(job).resolve()
     if job.parent != project_root / "jobs":
         raise ValueError("Select a prediction job in this project.")
@@ -175,7 +187,8 @@ def export_job(project_root, job, destination=None):
     review = (project_root / prediction["review"].replace("\\", "/")).resolve()
     if not review.is_relative_to(job):
         raise ValueError("The saved prediction review is outside the selected job.")
-    return export_review(review, destination or job / "BR-05-benchmark-submission.zip")
+    name = "BR-05-reviewed-submission.zip" if review_settings is not None else "BR-05-benchmark-submission.zip"
+    return export_review(review, destination or job / name, review_settings=review_settings)
 
 
 def _face_areas(mesh) -> np.ndarray:
@@ -229,6 +242,26 @@ def prepare_reference(mesh_cache, reference_groups, destination):
     return destination
 
 
+def _review_summary(value):
+    """Only numeric thresholds and counts can be shared from the local review."""
+    limits = {"minPixels": 10000, "minRegionConfidence": 1, "minArea": 1, "minViews": 50,
+              "minBestConfidence": 1, "minAngle": 120, "minMapped": 1}
+    counts = ("original_groups", "exported_groups", "excluded_groups")
+    if (not isinstance(value, dict) or set(value) != {"manual_edit", "filters", *counts}
+            or type(value["manual_edit"]) is not bool
+            or any(type(value[k]) is not int or not 0 <= value[k] <= 2**31 - 1 for k in counts)
+            or value["manual_edit"] != bool(value["excluded_groups"])
+            or value["exported_groups"] + value["excluded_groups"] > value["original_groups"]):
+        raise ValueError("Invalid prediction review summary.")
+    filters = value["filters"]
+    if (not isinstance(filters, dict) or filters.keys() != limits.keys()
+            or any(type(v) not in (int, float) or not 0 <= v <= limits[k] for k, v in filters.items())
+            or filters["minViews"] < 1
+            or any(filters[k] != int(filters[k]) for k in ("minPixels", "minViews", "minAngle"))):
+        raise ValueError("Invalid prediction review thresholds.")
+    return value
+
+
 def _manifest(bundle, *, submission=False):
     info = bundle.getinfo("manifest.json")
     if info.file_size > 4096:
@@ -237,9 +270,10 @@ def _manifest(bundle, *, submission=False):
     if not isinstance(manifest, dict):
         raise ValueError("Expected the versioned BR-05 paper mesh and grid.")
     filters = _projection_filters(manifest.pop("projection_filters")) if submission and "projection_filters" in manifest else None
+    review = _review_summary(manifest.pop("review")) if submission and "review" in manifest else None
     if manifest != MANIFEST:
         raise ValueError("Expected the versioned BR-05 paper mesh and grid.")
-    return filters
+    return filters, review
 
 
 def _check_reference_groups(reference_data):
@@ -273,30 +307,37 @@ def _read_array(bundle, name, dtype, limit):
         return np.frombuffer(stream.read(), dtype=dtype, count=count)
 
 
-def _load_submission(path):
+def _load_submission(path, *, include_review=False):
     if Path(path).stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError("Submission exceeds the upload limit.")
     with ZipFile(path) as bundle:
         if sorted(bundle.namelist()) != ["manifest.json", "surface_cells.npz"]:
             raise ValueError("Expected manifest.json and surface_cells.npz.")
         _check_zip_methods(bundle)
-        filters = _manifest(bundle, submission=True)
+        filters, review = _manifest(bundle, submission=True)
         if bundle.getinfo("surface_cells.npz").file_size > MAX_ARCHIVE_BYTES:
             raise ValueError("Surface cell file exceeds the upload limit.")
         cells, offsets = _read_cells(io.BytesIO(bundle.read("surface_cells.npz")))
+        if review is not None and review["exported_groups"] != len(offsets) - 1:
+            raise ValueError("Reviewed group count differs from the submitted surface.")
+        if include_review:
+            return cells, offsets, filters, review
         return cells, offsets, filters
 
 
-def _read_cells(payload, *, exporting=False):
+def _read_cells(payload, *, exporting=False, selection=None):
     with ZipFile(payload) as archive:
         members = sorted(archive.namelist())
         if members not in (["cells.npy", "proposal_offsets.npy"], benchmark_runs.RUN_MEMBERS):
             raise ValueError("Expected cell and proposal-offset arrays.")
         _check_zip_methods(archive)
-        offsets = _read_array(archive, "proposal_offsets.npy", "<u8", MAX_GROUPS + 1)
+        group_limit = 1_000_000 if selection is not None else MAX_GROUPS
+        offsets = _read_array(archive, "proposal_offsets.npy", "<u8", group_limit + 1)
         if not len(offsets) or offsets[0] != 0 or np.any(offsets[1:] <= offsets[:-1]):
             raise ValueError("Invalid prediction group offsets.")
         if members == benchmark_runs.RUN_MEMBERS:
+            if selection is not None:
+                raise ValueError("Review requires the original saved cell arrays.")
             cells = benchmark_runs.read(archive, offsets, _read_array)
         elif exporting:
             count = int(offsets[-1])
@@ -305,6 +346,11 @@ def _read_cells(payload, *, exporting=False):
                                      benchmark_runs.MAX_SOURCE_ROWS)
                 if size != count:
                     raise ValueError("Invalid prediction group offsets.")
+                if selection is not None:
+                    summary, selected, restrict = selection
+                    if summary["original_groups"] != len(offsets) - 1:
+                        raise ValueError("Review groups do not match the saved surface cells.")
+                    return benchmark_runs.encode_selection(stream, CELL_DTYPE, offsets, selected, restrict)
                 if count > MAX_CELL_ROWS or payload.stat().st_size > MAX_UPLOAD_BYTES - 4096:
                     print(f"Compressing {count:,} surface cells without changing predictions...", flush=True)
                     return benchmark_runs.encode(stream, count, CELL_DTYPE, offsets)
@@ -381,7 +427,7 @@ def _prepare_cells(cells, offsets, resolution, face_areas):
 
 def score_submission(submission, reference, *, progress=None):
     """Use exact reference polygons and area-weighted predicted cells as in the paper."""
-    cells, offsets, filters = _load_submission(submission)
+    cells, offsets, filters, review = _load_submission(submission, include_review=True)
     resolution, face_areas, groups = _reference(reference)
     if isinstance(cells, benchmark_runs.Runs):
         prediction_area, prediction_areas, overlap_cells = benchmark_runs.prepare(
@@ -440,4 +486,6 @@ def score_submission(submission, reference, *, progress=None):
     }
     if filters is not None:
         result["projection_filters"] = filters
+    if review is not None:
+        result["review"] = review
     return result

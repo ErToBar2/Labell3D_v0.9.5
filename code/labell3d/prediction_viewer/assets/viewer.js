@@ -1326,7 +1326,7 @@
   function selectRegion(index,focus=false) {
     if(!aggregation.groundTruth.length)return;
     state.regionIndex=(index+aggregation.groundTruth.length)%aggregation.groundTruth.length;const region=aggregation.groundTruth[state.regionIndex];
-    $('#candidate-select').value='';if(scene)scene.inspectIndex=null;$('#candidate-inspection').hidden=true;
+    $('#candidate-select').value='';if(scene)scene.inspectIndex=null;$('#candidate-inspection').hidden=true;updateReviewActions();
     updateRegionPosition();$('#region-title').textContent=displayGtId(region.id);const pill=$('#region-status');pill.className='status-pill '+(region.segmentation.coverage>0?'recovered':'missed');pill.textContent=`${formatMetricPercent(region.segmentation.coverage)} surface found`;
     const note=$('#region-merge-note');note.hidden=false;note.textContent=`${region.sourceCameras.length} source photographs · ${region.analysisPredictionIds.length} baseline-overlap 3D groups`;
     $('#correction-warning').hidden=true;renderDamageIndex();renderEvidence(region.id);renderOutcomeCallout(region);
@@ -1582,7 +1582,7 @@
     window.BR05_BINARY=Object.fromEntries(await Promise.all(entries.map(async([key,url])=>{const r=await fetch(url);if(!r.ok)throw new Error('Missing geometry '+url);const bytes=await r.arrayBuffer();return[key,new (window[aggregation.binaryTypes[key]||'Float32Array'])(bytes)];})));
     renderPaperMetrics();$('#reference-gt-count').textContent=aggregation.groundTruth.length;$('#two-d-prediction-count').textContent=benchmark.predictions.length.toLocaleString('en-US');
     $('#candidate-count').textContent=candidates.length.toLocaleString('en-US');$('#correction-warning').hidden=true;
-    $('#filter-scope').textContent=`All ${candidates.length.toLocaleString()} clipped 3D components from ${candidatePayload.summary.predictionImages} calibrated photographs. Filters explore the display; frozen surface and detection metrics remain unchanged. ${aggregation.hasRegionConfidence ? 'Region scores are model means.' : 'The input contains binary masks.'}`;
+    $('#filter-scope').textContent=`All ${candidates.length.toLocaleString()} clipped 3D components from ${candidatePayload.summary.predictionImages} calibrated photographs. Export reviewed 3D ZIP to save filtered predictions separately. ${aggregation.hasRegionConfidence ? 'Region scores are model means.' : 'The input contains binary masks.'}`;
     scene=new SceneViewer($('#scene'));buildFilters();applyFilters();selectRegion(0,false);scene.fitAll();
     $('#full-model').onclick=()=>scene.fitAll();$('#focus-region').onclick=()=>{if(scene.inspectIndex!==null)focusCandidate(scene.inspectIndex);else scene.focusSelected();};
     const layers=()=>scene.setLayerVisibility({showActiveGt:$('#layer-active-gt').checked,showActivePrediction:scene.inspectIndex!==null,showAllGt:$('#layer-all-gt').checked,showFilteredPredictions:$('#layer-all-predictions').checked});
@@ -1602,7 +1602,7 @@
   function inspectCandidate(index){const r=aggregation.candidateDetails[index];scene.inspectIndex=index;$('#surface-agreement').checked=false;scene.rebuildActiveGeometry();focusCandidate(index);
     $('#region-title').textContent=r.id;$('#region-position').textContent=`3D prediction ${index+1} of ${candidates.length}`;$('#region-status').className='status-pill';$('#region-status').textContent=aggregation.groundTruth.length ? formatMetricPercent(r.precision)+' reference overlap' : 'Prediction';
     $('#region-merge-note').textContent=`${r.sourceCameras.length} contributing photographs · ${aggregation.hasRegionConfidence ? 'max region score '+r.score.toFixed(3) : 'binary mask'}`;
-    $('#candidate-inspection').hidden=false;$('#outcome-callout-title').textContent='Prediction surface';$('#outcome-callout-text').textContent=`Area ${r.prediction_area_m2.toFixed(4)} m² · overlap ${r.tp_area_m2.toFixed(4)} m² · prediction-only ${r.fp_area_m2.toFixed(4)} m². Excess is relative to the supplied partial reference.`;
+    $('#candidate-select').value=String(index);$('#candidate-inspection').hidden=false;updateReviewActions();$('#outcome-callout-title').textContent='Prediction surface';$('#outcome-callout-text').textContent=`Area ${r.prediction_area_m2.toFixed(4)} m² · overlap ${r.tp_area_m2.toFixed(4)} m² · prediction-only ${r.fp_area_m2.toFixed(4)} m². Excess is relative to the supplied partial reference.`;
     const cards=r.sourceCameras.map(cid=>({kind:'current_predictions_frame',imageId:cid,predictionMaskDataUri:`/api/v2/prediction-mask/${cid}/full.png`}));mountEvidence('#prediction-views',cards,'prediction',r.id);
     $('#prediction-count').textContent=viewCount(cards.length);for(const id of ['annotation-views','projection-views','aggregate-views'])$('#'+id).replaceChildren();for(const id of ['annotation-count','projection-count','aggregate-count'])$('#'+id).textContent='0 views';$('#linked-evidence-count').textContent=`${cards.length} current contributing views`;}
 
@@ -1611,9 +1611,53 @@
   const v3Evidence=new Set(),v3Palette={prediction:'#0072B2',tp:'#009E73',fn:'#D55E00',gt:'#F0E442',ignore:'#808080'};
   const areaText=x=>x<.0001?x.toExponential(2):x.toFixed(x<.01?5:4);
   const percentText=x=>(100*x).toFixed(2)+'%';
-  function currentQuery(){const c=filterConfig;return new URLSearchParams({state:c.state,area:c.minArea,views:c.minViews,best:c.minBestConfidence,angle:c.minAngle,mapped:c.minMapped}).toString()}
+  const excludedGroups = new Set();
+  let activeSequence = 0, exporting = false;
+  function updateReviewActions(){
+    const index=scene?.inspectIndex, group=$('#review-toggle-group'), result=window.BR05_FILTER_RESULT;
+    group.disabled=index==null || !result;
+    group.textContent=excludedGroups.has(index)?'Restore group':'Exclude group';
+    $('#review-restore-all').disabled=!excludedGroups.size;
+    $('#review-export').disabled=exporting || !activeSequence || activeSequence!==latestFilterSequence;
+    if(!result)return;
+    $('#review-count').textContent=result.retained_groups.toLocaleString()+' of '+filterMeta.groups.toLocaleString()+' groups retained · '+excludedGroups.size+' manually excluded';
+    if(index!=null)$('#region-status').textContent=excludedGroups.has(index)?'Manually excluded':result.groups[index]?'Retained':'Hidden by filters';
+  }
+  function toggleGroup(index){
+    if(excludedGroups.has(index))excludedGroups.delete(index);else excludedGroups.add(index);
+    const option=$('#candidate-select').options[index+1];
+    option.textContent=(excludedGroups.has(index)?'Excluded · ':'')+option.textContent.replace(/^Excluded · /,'');
+  }
+  function currentQuery(gtId){
+    const c=filterConfig, relevant=reviewRegionById.get(gtId)?.segmentation?.prediction_indexes || [];
+    return new URLSearchParams({state:c.state,area:c.minArea,views:c.minViews,best:c.minBestConfidence,
+      angle:c.minAngle,mapped:c.minMapped,excluded:relevant.filter(i=>excludedGroups.has(i)).join(',')}).toString();
+  }
+  async function exportReviewed(){
+    if(exporting || !activeSequence || activeSequence!==latestFilterSequence)return;
+    const {state,minArea,minViews,minBestConfidence,minAngle,minMapped}=filterConfig;
+    const settings={minArea,minViews,minBestConfidence,minAngle,minMapped,excludedGroups:[...excludedGroups],
+      minPixels:filterMeta.pixels[Math.floor(state/filterMeta.confidence.length)],
+      minRegionConfidence:filterMeta.confidence[state%filterMeta.confidence.length]};
+    const status=$('#review-export-status'),sequence=activeSequence;
+    exporting=true;updateReviewActions();status.textContent='Writing the reviewed 3D ZIP…';
+    try{
+      const response=await fetch('/api/v3/export-reviewed',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
+      if(!response.ok)throw Error((await response.json()).error || 'Review export failed.');
+      const zip=await response.blob(),link=document.createElement('a');
+      link.href=URL.createObjectURL(zip);
+      link.download=decodeURIComponent(response.headers.get('Content-Disposition').split("UTF-8''")[1]);
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      status.textContent='Saved '+link.download+(sequence!==latestFilterSequence?'. Export again to include later changes.':'');
+    }catch(error){status.textContent=error.message;}
+    finally{exporting=false;updateReviewActions();}
+  }
   function setLiveFilters(config={}){
     filterConfig={...filterConfig,...config};latestFilterSequence=++filterSequence;
+    filterConfig.excludedGroups=[...excludedGroups];
+    if(!exporting)$('#review-export-status').textContent='';
+    updateReviewActions();
     filterWorker.postMessage({type:'calculate',sequence:latestFilterSequence,config:filterConfig});
     return new Promise(resolve=>filterWaiters.set(latestFilterSequence,resolve));
   }
@@ -1637,8 +1681,8 @@
     filterWorker=new Worker('assets/filter-worker.js');
     await new Promise(resolve=>{filterWorker.onmessage=e=>{if(e.data.type==='ready')resolve()};filterWorker.postMessage({type:'init',meta:filterMeta,buffer:bytes},[bytes]);});
     filterWorker.onmessage=e=>{const m=e.data;if(m.type!=='result')return;const waiter=filterWaiters.get(m.sequence);if(waiter){waiter(m.result);filterWaiters.delete(m.sequence)}if(m.sequence!==latestFilterSequence)return;
-      window.BR05_FILTER_RESULT=m.result;window.br05Reviewer.filterResult=m.result;window.br05Reviewer.filterConfig={...filterConfig};window.br05Reviewer.filterLatencyMs=m.elapsedMs;
-      scene.updateObservationMask();scene.draw();renderLiveMetrics(m.result,m.elapsedMs);renderDamageIndex();if(scene.inspectIndex===null)renderPredictionEvidence(aggregation.groundTruth[scene.selected]?.id);if(scene.inspectIndex===null)renderOutcomeCallout(aggregation.groundTruth[scene.selected]);
+      activeSequence=m.sequence;window.BR05_FILTER_RESULT=m.result;window.br05Reviewer.filterResult=m.result;window.br05Reviewer.filterConfig={...filterConfig};window.br05Reviewer.filterLatencyMs=m.elapsedMs;
+      scene.updateObservationMask();scene.draw();renderLiveMetrics(m.result,m.elapsedMs);updateReviewActions();renderDamageIndex();if(scene.inspectIndex===null)renderPredictionEvidence(aggregation.groundTruth[scene.selected]?.id);if(scene.inspectIndex===null)renderOutcomeCallout(aggregation.groundTruth[scene.selected]);
       for(const card of [...v3Evidence]){if(!card.element.isConnected){v3Evidence.delete(card);continue;}card.drawOverlay();if(card.scheduleSurfaceReload)card.scheduleSurfaceReload();}
       for(const [sequence,resolve]of filterWaiters)if(sequence<m.sequence){resolve(m.result);filterWaiters.delete(sequence)}
     };
@@ -1654,7 +1698,10 @@
     sliderControl(extra,{key:'minMapped',label:'Min best mapped fraction',baseline:0,format:x=>x?percentText(x):'Off',info:'At least one remaining observation must map this fraction of its parent image-region pixels to the mesh.'});
     const optimization=await (await fetch('/analysis/exploration_v3/optimization.json')).json();window.br05Reviewer.optimization=optimization;
     $('#v3-reset').onclick=()=>applyPreset(filterMeta.baseline_settings);$('#v3-protected-preset').onclick=()=>applyPreset(optimization.selected.settings);$('#v3-strict-preset').onclick=()=>applyPreset(optimization.strict.settings);$('#v3-global-preset').onclick=()=>applyPreset(optimization.global_only.settings);
-    $('#v3-exploration-note').textContent=optimization.note;
+    $('#v3-exploration-note').textContent='Export reviewed 3D ZIP records these filters and any manual exclusions. Used settings resets only the sliders.';
+    $('#review-toggle-group').onclick=()=>{if(scene.inspectIndex!=null){toggleGroup(scene.inspectIndex);setLiveFilters();}};
+    $('#review-restore-all').onclick=()=>{for(const index of [...excludedGroups])toggleGroup(index);setLiveFilters();};
+    $('#review-export').onclick=exportReviewed;
     const modelReady=setLiveFilters({state:0,minArea:0,minViews:1,minBestConfidence:0,minAngle:0,minMapped:0});
     for(const id of ['surface-agreement','agreement-scope','agreement-tp','agreement-fn','agreement-fp','agreement-prediction'])$('#'+id).onchange=()=>{scene.updateObservationMask();scene.draw()};
     window.br05Reviewer.version=3;window.br05Reviewer.setFilters=setLiveFilters;window.br05Reviewer.applyPreset=applyPreset;window.br05Reviewer.filterMeta=filterMeta;window.br05Reviewer.palette=v3Palette;
@@ -1758,7 +1805,7 @@
     };
     EvidenceCard.prototype.loadV3Surface=async function(){
       this.v3SurfaceStarted=true;const revision=++this.v3Revision;this.stage.dataset.overlayStatus='Updating HQ surface overlay';
-      try{const response=await fetch(`/api/v3/surface/${this.slot.gtId}/${this.slot.image.id}/polygons.json?${currentQuery()}`);if(!response.ok)throw Error(response.status);const value=await response.json();if(revision!==this.v3Revision)return;this.v3Surface=value;delete this.stage.dataset.overlayStatus;this.drawV3Evidence();}catch(e){if(revision===this.v3Revision)this.stage.dataset.overlayStatus='Surface overlay error: '+e.message;}
+      try{const response=await fetch(`/api/v3/surface/${this.slot.gtId}/${this.slot.image.id}/polygons.json?${currentQuery(this.slot.gtId)}`);if(!response.ok)throw Error(response.status);const value=await response.json();if(revision!==this.v3Revision)return;this.v3Surface=value;delete this.stage.dataset.overlayStatus;this.drawV3Evidence();}catch(e){if(revision===this.v3Revision)this.stage.dataset.overlayStatus='Surface overlay error: '+e.message;}
     };
     EvidenceCard.prototype.drawV3Evidence=function(){
       if(!this.canvas.width)return;const context=this.canvas.getContext('2d');context.clearRect(0,0,this.canvas.width,this.canvas.height);

@@ -122,6 +122,9 @@ def stage_masks(project, job, mask_folder, score_folder=None, progress=None, *, 
                      f'{scores[key].name} does not match the cleaned prediction mask.')
             confidence_regions = _confidence_regions(mask, payload) if positive else []
             _require(positive or not payload['regions'], f'{scores[key].name} contains scores for an empty mask.')
+        # Both the packed mask digest and COCO encoder read columns first.
+        # Share the layout conversion instead of transposing a native mask twice.
+        mask = np.asfortranarray(mask, dtype=np.uint8)
         record = dict(schema_version=PREDICTION_INVENTORY_SCHEMA, record_type='prediction',
                       observation_role='model_prediction', is_ground_truth=False, spec_sha256=identity,
                       source_index=index, image_id=name, relative_image_path=camera['#name'].replace('\\', '/'),

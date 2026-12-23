@@ -10,27 +10,60 @@ from project import read_json
 import server
 
 
+def _bar(percent, width=20):
+    return '[' + ('#' * int(width * percent / 100)).ljust(width, '-') + ']'
+
+
+def _line(text, done=False):
+    if sys.stdout.isatty():
+        width = max(1, shutil.get_terminal_size().columns - 1)
+        print('\r' + text[:width].ljust(width), end='\n' if done else '', flush=True)
+    else:
+        print(text, flush=True)
+
+
+class InputProgress:
+    """Rate-limit interactive redraws and print ten-percent steps in logs."""
+
+    def __init__(self):
+        self.label = None
+        self.last = 0
+
+    def __call__(self, label, count, total):
+        percent = 100 * count / total
+        now = time.monotonic() if sys.stdout.isatty() else int(percent / 10)
+        if label == self.label and count != total and now - self.last < .15:
+            return
+        self.last, self.label = now, label
+        _line(f'{_bar(percent)} {percent:5.1f}%  {label}  {count:,}/{total:,}', count == total)
+
+
 def snapshot(job, status):
     """Preserve the worker's overall milestones. Counts only describe the current stage."""
     stage = status.get('stage') or status['status']
     percent = status.get('percent', 0)
     detail = ''
+    step_percent = None
     if status['status'] == 'running' and percent in (30, 65):
         root = job / 'processing' / 'predictions'
         path = root / ('pipeline_state.json' if percent == 30 else 'refined/status.json')
         try:
             if path.stat().st_mtime >= (job / 'status.json').stat().st_mtime:
                 value = read_json(path)
-                stage = value.get('stage', stage).replace('_', ' ').capitalize()
+                phase = value.get('stage', stage)
+                # Retain the worker's counts, never present its internal sample asset label.
+                stage = ('Checking BR-05 mesh' if phase.startswith('prediction_mesh_')
+                         else phase.replace('_', ' ').capitalize())
                 total = value.get('total', value.get('total_cameras'))
                 done = value.get('completed', value.get('cameras'))
                 if total and total > 1 and done is not None:
-                    detail = f'{done:,} / {total:,} ({100 * done / total:.1f}% of this stage)'
+                    step_percent = 100 * done / total
+                    detail = f'{done:,} / {total:,} ({step_percent:.1f}% of this stage)'
         except (OSError, ValueError):
             # The worker may still be preparing or replacing this optional progress file.
             pass
     return dict(job=job.name, status=status['status'], stage=stage, percent=percent,
-                detail=status.get('error') or detail)
+                detail=status.get('error') or detail, stagePercent=step_percent)
 
 
 class MonitorHandler(server.Handler):
@@ -42,6 +75,7 @@ class MonitorHandler(server.Handler):
             try:
                 self.allowed()
                 if path in ('/api/benchmark-progress', '/api/status'):
+                    self.server.viewed = True
                     progress = self.server.progress
                     return self.reply(dict(progress.value, elapsed=int(time.monotonic() - progress.started)))
                 if path == '/api/project':
@@ -85,7 +119,9 @@ class BenchmarkProgress:
         threading.Thread(target=http.serve_forever, daemon=True).start()
         self.http = http
         url = f'http://127.0.0.1:{http.server_port}/benchmark.html'
-        print(f'Labell3D live viewer  {url}', flush=True)
+        print(f'Open the live viewer at any time during projection:\n  {url}', flush=True)
+        if not self.ui:
+            return
         try:
             webbrowser.open(url)
         except (OSError, webbrowser.Error):
@@ -100,9 +136,11 @@ class BenchmarkProgress:
                                   detail=str(error) or 'Check the terminal for details.')
             elif self.value.get('status') == 'exporting':
                 self.value = dict(self.value, status='complete', stage='Submission ready',
-                                  detail='See the terminal for the ZIP path.')
+                                  detail='See PowerShell for the ZIP path. To review, run '
+                                         'python Submit3D.py --review in the workspace and choose Process.')
             # Give an open tab a final poll before releasing the loopback socket.
-            time.sleep(1.2)
+            if getattr(self.http, 'viewed', False):
+                time.sleep(1.2)
         finally:
             self.http.shutdown()
             self.http.server_close()
@@ -113,24 +151,30 @@ class BenchmarkProgress:
         self.started = time.monotonic()
         terminal = sys.stdout.isatty()
         previous = None
+        last_log = 0
         self.value = snapshot(job, read_json(job / 'status.json'))
         print('Keep this terminal open. Ctrl+C stops the run and retains checkpoints.', flush=True)
         try:
-            if self.ui:
-                self.open_viewer(state)
+            self.open_viewer(state)
             while state.process and state.process.poll() is None:
                 value = snapshot(job, read_json(job / 'status.json'))
-                self.value = value
+                self.value = dict(value, status='exporting') if value['status'] == 'complete' else value
                 elapsed = int(time.monotonic() - self.started)
                 percent = value['percent']
-                bar = '#' * int(percent / 5)
-                label = '  '.join(filter(None, (value['detail'], value['stage'])))
-                line = f"[{bar:-<20}] {percent:3.0f}%  {elapsed // 60:02}:{elapsed % 60:02}  {label}"
-                if terminal:
-                    width = max(1, shutil.get_terminal_size().columns - 1)
-                    print('\r' + line[:width].ljust(width), end='', flush=True)
-                elif value != previous:
-                    print(line, flush=True)
+                stage = value['stage']
+                if previous is None or previous['stage'] != stage:
+                    if terminal and previous:
+                        print()
+                    print(f"\n{stage}", flush=True)
+                stage_percent = value['stagePercent']
+                line = f"{elapsed // 60:02}:{elapsed % 60:02}  Projection {_bar(percent, 16)} {percent:3.0f}%"
+                if stage_percent is not None:
+                    line += f"  Stage {_bar(stage_percent, 12)} {stage_percent:5.1f}%"
+                elif percent == 2:
+                    line += '  Checking source files...'
+                if terminal or previous is None or previous['stage'] != stage or elapsed - last_log >= 30:
+                    _line(line)
+                    last_log = elapsed
                 previous = value
                 time.sleep(.5)
         except KeyboardInterrupt:
@@ -143,6 +187,6 @@ class BenchmarkProgress:
         if self.value['status'] != 'complete':
             print(f"{self.value['stage']}: {self.value['detail']}\nSee {job / 'job.log'}", file=sys.stderr)
             return 1
-        print('[####################] 100%  Projection complete', flush=True)
-        self.value = dict(self.value, stage='Writing submission ZIP', status='exporting')
+        print(f'{_bar(100)} 100%  Projection complete', flush=True)
+        self.value = dict(self.value, stage='Writing submission ZIP', status='exporting', stagePercent=None)
         return 0

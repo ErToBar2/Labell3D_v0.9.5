@@ -125,3 +125,10 @@ body{height:auto;min-height:100dvh;overflow:auto}button,input,select,textarea,kb
 
 .mapping-note{flex-basis:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:11px}.mapping-note[hidden]{display:none}.mapping-note>span{flex:1;min-width:260px}.mapping-note[data-level=warning]>span{color:#855217}.mapping-note button{white-space:nowrap}
 .annotation-context-menu{position:fixed;z-index:500;background:#fff;border:1px solid var(--line);box-shadow:0 4px 18px #0003;padding:5px;min-width:220px}.annotation-context-menu[hidden]{display:none}.annotation-context-menu button{display:block;width:100%;text-align:left;border:0;padding:8px}.annotation-context-menu button:hover,.annotation-context-menu button:focus{background:#e6f0f6}.context-title{padding:5px 8px;color:var(--muted);font-size:11px}
+#benchmark-review-dialog{width:min(540px,94vw);max-height:90vh;overflow:auto;line-height:1.45}
+#benchmark-review-form p{margin:10px 0}
+#benchmark-review-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 16px;padding:12px;margin:12px 0;border:1px solid var(--line)}
+#benchmark-review-form label{display:grid;gap:4px}
+#benchmark-review-form input,#benchmark-review-form select{min-width:0;width:100%;padding:5px}
+#benchmark-review-fields small{align-self:center;color:var(--ink)}
+#benchmark-review-status{overflow-wrap:anywhere;color:var(--blue)}

@@ -92,4 +92,4 @@ class MaskInputs(unittest.TestCase):
         with patch("labell3d.benchmark_project.export_job", return_value="result.zip") as export:
             status = project_submission(self.root, "old-job", self.fail, surface_only=True)
         self.assertEqual(status, 0)
-        export.assert_called_once_with(job.parents[1], job)
+        export.assert_called_once_with(job.parents[1], job, self.root / f"Submission_{self.root.name}br05-3d.zip")
