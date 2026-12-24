@@ -10,6 +10,7 @@ Open your workspace in File Explorer, type `powershell` in the address bar and p
 MyModel/
   masks/ or masks.zip
   2DSubmissionZipper.py
+  Submit3D.cmd
   Submit3D.py
   Standalone/Labell3D-0.9.5/
   BR-05/
@@ -19,8 +20,6 @@ MyModel/
   Submission_MyModelbr05-2d.zip
   Submission_MyModelbr05-3d.zip
 ```
-
-For large projects, put the workspace on a fast local SSD if possible. Refinement writes many small per-observation files. The dataset and input masks can stay on external storage.
 
 ## 2D ZIP
 
@@ -37,11 +36,15 @@ Paste the PNG folder, PNG ZIP or prepared submission ZIP when prompted. For unat
 
 Choose **Change View → Tree → BR-05** in the [dataset repository](https://doi.org/10.48804/V7O2ED). Download both ZIPs and extract them together. Existing data can stay where it is.
 
-Extract the [Labell3D 0.9.5 benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-6) in your workspace. Use Windows, 64-bit Python 3.12, an OpenGL 4.3 GPU and internet access for the first setup. For a source checkout, run the launcher by its path from the workspace.
+Extract the entire [Labell3D 0.9.5 benchmark build](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-7) in your workspace. You need Windows, a GPU with OpenGL 4.3 and internet access for initial setup. From PowerShell in your workspace, run the launcher even if Python is missing.
 
 ```powershell
-python Submit3D.py
+.\Submit3D.cmd
 ```
+
+The launcher checks for 64-bit Python 3.12. If it is missing, type **Y** to install it for your Windows account using WinGet. Other Python versions can stay installed. The installation leaves PATH and file associations unchanged. Setup continues in the same terminal. Press **Enter** to skip. If WinGet is unavailable or your device is managed, use the [Windows installer (64-bit)](https://www.python.org/downloads/release/python-31210/) or ask your IT team to install Python 3.12, then rerun the command.
+
+Keep the extracted files together. If you extracted the ZIP into `Standalone` inside the workspace, run `.\Standalone\Submit3D.cmd` instead. For a source checkout or another extraction folder, run the launcher by its full path from your workspace. The original `python Submit3D.py` command still works when Python is on PATH.
 
 Confirm or paste the Labell3D, BR-05 and prediction paths when asked. Provide a PNG folder, a PNG ZIP or your 2D submission. The launcher checks the inputs before starting. Keep the terminal open. Open its local progress link at any time or add `--ui` to open the viewer immediately.
 
@@ -52,8 +55,8 @@ The automatic export keeps all supported cells by default, including single-view
 Run either command in the original workspace. Replace `JOB_ID` with the job folder name printed during processing.
 
 ```powershell
-python Submit3D.py --review
-python Submit3D.py --resume JOB_ID
+.\Submit3D.cmd --review
+.\Submit3D.cmd --resume JOB_ID
 ```
 
 The first command opens the saved project. In **Process**, select the completed prediction. **Export original 3D ZIP** restores the original result. **Review and export 3D…** lets you set thresholds and exclude groups by number without loading the complete viewer. For interactive inspection, choose **Review projections**. Select **Export reviewed 3D ZIP** to write `Submission_MyModelbr05-3d-reviewed.zip`. Re-exporting replaces that reviewed copy. Keep a separate copy to compare several reviews.
@@ -62,7 +65,7 @@ The second command resumes an interrupted job or re-exports a completed projecti
 
 ## Upload
 
-Upload one track or select both ZIPs together. To add the other track later, keep the first upload’s code. Scoring and publishing are separate actions.
+Sign in with GitHub. Upload one track or select both ZIPs together. To add the other track later, open **My submissions** and choose **Add 2D** or **Add 3D**. If you published two separate rows for the same run, choose **Merge**, review the two scores and select the run ID and public details to keep. This merge is permanent. Scoring and publishing are separate actions.
 
 ## Score 3D alone
 

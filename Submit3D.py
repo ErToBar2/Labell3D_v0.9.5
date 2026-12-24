@@ -10,7 +10,19 @@ import sys
 
 def locate(folder):
     folder = folder.expanduser().resolve()
-    for parent in (folder, folder / "Labell3D-0.9.5", folder / "Standalone" / "Labell3D-0.9.5"):
+    app = "Labell3D-0.9.5"
+    archive = app + "-br05"
+    # Prefer the usual locations. Explorer can also wrap the ZIP in its own
+    # folder, or the user may have unpacked it into an existing Standalone.
+    for relative in (
+        ".",
+        app,
+        f"Standalone/{app}",
+        f"Standalone/Standalone/{app}",
+        f"{archive}/Standalone/{app}",
+        f"Standalone/{archive}/Standalone/{app}",
+    ):
+        parent = folder / relative
         entry = parent / "Start Labell3d.bat"
         if entry.is_file() and (parent / "code/labell3d/prediction_viewer/benchmark_selection.py").is_file():
             return entry

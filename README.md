@@ -1,4 +1,4 @@
-![UBID-ER-3D paper figure showing image acquisition, a source annotation, mapping to a bridge mesh, reprojection and quality filtering](https://raw.githubusercontent.com/ErToBar2/Labell3D_v0.9.5/v0.9.5-br05.6/docs/images/paper-figure-1.png)
+![UBID-ER-3D paper figure showing image acquisition, a source annotation, mapping to a bridge mesh, reprojection and quality filtering](https://raw.githubusercontent.com/ErToBar2/Labell3D_v0.9.5/v0.9.5-br05.7/docs/images/paper-figure-1.png)
 
 # Labell3D 0.9.5
 
@@ -8,7 +8,7 @@ This release contains the frozen projection pipeline used for the **UBID-ER-3D**
 
 ## Open a bridge
 
-On Windows, install 64-bit Python 3.12. Download and extract all parts of one bridge, keeping its numbered folders together. From the Labell3D folder, point the launcher at the extracted bridge to open the local browser UI. The first launch installs the dependencies.
+On Windows, download and extract all parts of one bridge, keeping its numbered folders together. From the Labell3D folder, point the launcher at the extracted bridge to open the local browser UI. If 64-bit Python 3.12 is missing, the launcher offers to install it for your account through WinGet. Press Enter to skip and see manual setup instructions. The first launch installs the dependencies in a local virtual environment.
 
 ```powershell
 & ".\Start Labell3d.bat" --project "..\BR-05"
@@ -16,7 +16,7 @@ On Windows, install 64-bit Python 3.12. Download and extract all parts of one br
 
 Select a damage group to inspect its 3D surface, source annotations and reprojected 2D labels. The BR-05 workflow packages your own masks for 2D and projects them onto the bridge mesh for 3D scoring. [Rebuild the paper projections](docs/reproduction.md) · [Prepare a BR-05 benchmark submission](docs/benchmark.md)
 
-For BR-05 submissions, upload a ZIP of binary PNG masks directly or use [2DSubmissionZipper](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/2DSubmissionZipper.py?v=br05-6). Run `python Submit3D.py` to project the same masks and export a lightweight surface ZIP. Use `python Submit3D.py --review` to filter and review a saved result. Both tracks count omitted views as empty. See the [submission guide](docs/benchmark.md).
+For BR-05 submissions, upload a ZIP of binary PNG masks directly or use [2DSubmissionZipper](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/2DSubmissionZipper.py?v=br05-6). Extract the [benchmark ZIP](https://ertobar2.github.io/UBID-ER-3D/assets/benchmark/Labell3D-0.9.5-br05.zip?v=br05-7) into your workspace and run `.\Submit3D.cmd` to project the same masks and export a lightweight surface ZIP. Use `.\Submit3D.cmd --review` to filter and review a saved result. See the [submission guide](docs/benchmark.md).
 
 ## Citation and license
 

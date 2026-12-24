@@ -15,17 +15,25 @@ if /I "%~1"=="benchmark-project" (
 )
 if defined LABELL3D_PYTHON goto explicit_environment
 set "NUMBA_CACHE_DIR=%~dp0.venv\cache\numba"
-if exist "%~dp0.venv\Scripts\python.exe" goto check_install
-echo Setting up Labell3d. Python 3.12 and internet access are required for first setup.
-where py >nul 2>nul
-if not errorlevel 1 (
-  py -3.12 -m venv "%~dp0.venv"
-) else (
-  python -c "import sys; assert sys.version_info[:2] == (3,12), 'Python 3.12 is required'"
-  if errorlevel 1 goto python_missing
-  python -m venv "%~dp0.venv"
-)
+if exist "%~dp0.venv\Scripts\python.exe" goto existing_environment
+echo First setup requires 64-bit Python 3.12 and internet access.
+call "%~dp0Python312.cmd"
 if errorlevel 1 goto python_missing
+echo Creating the Labell3D environment...
+"%BR05_PYTHON%" %BR05_SELECTOR% -I -B -m venv "%~dp0.venv"
+if errorlevel 1 (
+  echo Python 3.12 was found, but could not create the environment. Check write access and disk space.
+  goto failed
+)
+goto check_install
+
+:existing_environment
+"%~dp0.venv\Scripts\python.exe" -I -B -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) and sys.maxsize > 2**32 else 1)" >nul 2>nul
+if errorlevel 1 (
+  echo The existing Labell3D .venv is broken or uses the wrong Python version.
+  echo Rename the .venv folder next to this launcher and try again.
+  goto failed
+)
 :check_install
 call :verify_install >nul 2>nul
 if not errorlevel 1 goto run
@@ -47,7 +55,6 @@ set "PYTHONPATH=%~dp0code;%PYTHONPATH%"
 if errorlevel 1 goto failed
 exit /b 0
 :python_missing
-echo Install Python 3.12 from python.org, then start this file again.
 if /I "%~1"=="benchmark-project" exit /b 1
 if not defined LABELL3D_NO_PAUSE pause
 exit /b 1
